@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { colors, radii, shadows, spacing, typography } from '../../theme';
 
 const conversations = [
@@ -35,6 +36,8 @@ const conversations = [
 ];
 
 export default function MessagesScreen() {
+  const router = useRouter();
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -45,7 +48,12 @@ export default function MessagesScreen() {
               <Text style={styles.title}>Messages</Text>
               <Text style={styles.subtitle}>Private conversations with your care team.</Text>
             </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Start a new message" style={styles.composeButton}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Start a new message"
+              style={styles.composeButton}
+              onPress={() => router.push('/messages/new-chat' as any)}
+            >
               <MaterialIcons name="edit" size={22} color={colors.onPrimary} />
             </TouchableOpacity>
           </View>

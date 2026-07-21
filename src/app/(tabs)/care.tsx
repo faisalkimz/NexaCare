@@ -89,6 +89,37 @@ export default function CareScreen() {
           </Pressable>
         </View>
 
+        {/* Telemedicine & Services */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Telemedicine & Services</Text>
+        </View>
+        <View style={styles.servicesGrid}>
+          <Pressable style={styles.serviceCard} onPress={() => router.push('/care/waiting-room' as any)}>
+            <MaterialIcons name="schedule" size={24} color={colors.secondary} />
+            <Text style={styles.serviceLabel}>Waiting Room</Text>
+          </Pressable>
+          <Pressable style={styles.serviceCard} onPress={() => router.push('/care/video-consultation' as any)}>
+            <MaterialIcons name="videocam" size={24} color={colors.primary} />
+            <Text style={styles.serviceLabel}>Video Consult</Text>
+          </Pressable>
+          <Pressable style={styles.serviceCard} onPress={() => router.push('/care/consultation-summary' as any)}>
+            <MaterialIcons name="assignment-turned-in" size={24} color={colors.tertiary} />
+            <Text style={styles.serviceLabel}>Visit Summary</Text>
+          </Pressable>
+          <Pressable style={styles.serviceCard} onPress={() => router.push('/care/recovery-plan' as any)}>
+            <MaterialIcons name="healing" size={24} color={colors.secondary} />
+            <Text style={styles.serviceLabel}>Recovery Plan</Text>
+          </Pressable>
+          <Pressable style={styles.serviceCard} onPress={() => router.push('/pharmacy/refill-request' as any)}>
+            <MaterialIcons name="autorenew" size={24} color={colors.primary} />
+            <Text style={styles.serviceLabel}>Refill Request</Text>
+          </Pressable>
+          <Pressable style={styles.serviceCard} onPress={() => router.push('/care/ambulance-tracker' as any)}>
+            <MaterialIcons name="local-shipping" size={24} color={colors.error} />
+            <Text style={styles.serviceLabel}>Ambulance</Text>
+          </Pressable>
+        </View>
+
         <View style={styles.bottomSpacer} />
         </View>
       </ScrollView>
@@ -270,5 +301,33 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 80, // Space for bottom nav
+  },
+  servicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: spacing.gutter,
+  },
+  serviceCard: {
+    width: '31%',
+    height: 80,
+    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant + '40',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    shadowColor: '#102A43',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 20,
+    elevation: 1,
+  },
+  serviceLabel: {
+    ...typography.labelSm,
+    color: colors.onSurfaceVariant,
+    fontWeight: '700',
+    textAlign: 'center',
   },
 });

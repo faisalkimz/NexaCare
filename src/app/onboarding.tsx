@@ -12,7 +12,7 @@ interface Slide {
   key: string;
   titleKey: 'onboarding_title_1' | 'onboarding_title_2' | 'onboarding_title_3';
   descKey: 'onboarding_desc_1' | 'onboarding_desc_2' | 'onboarding_desc_3';
-  image: ReturnType<typeof require>;
+  image: any;
 }
 
 export default function OnboardingScreen() {
