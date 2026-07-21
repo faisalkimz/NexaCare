@@ -4,10 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useLocalization } from '../../hooks/useLocalization';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
-import { colors, typography, spacing, radii } from '../../theme';
+import { colors, typography, spacing, radii, shadows } from '../../theme';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Svg, { Path } from 'react-native-svg';
+import { MaterialIcons } from '@expo/vector-icons';
 import {
   mockPatient,
   mockAppointment,
@@ -255,12 +256,12 @@ export default function HomeScreen() {
               <View style={styles.cardActions}>
                 <Button
                   title="Check in"
-                  onPress={() => setCheckedIn(true)}
+                  onPress={() => router.push('/records/check-in' as any)}
                   style={styles.cardBtn}
                 />
                 <Button
                   title="View appointment"
-                  onPress={() => router.push('/appointments')}
+                  onPress={() => router.push('/appointments' as any)}
                   variant="outline"
                   style={styles.cardBtn}
                 />
@@ -369,9 +370,154 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-          <View style={{ height: 100 }} />
+        {/* Ecosystem Services Grid */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Ecosystem Services</Text>
+          <View style={styles.ecosystemRow}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/check-in' as any)}>
+              <MaterialIcons name="qr-code" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Check-In QR</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy' as any)}>
+              <MaterialIcons name="local-pharmacy" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Pharmacy</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/navigation' as any)}>
+              <MaterialIcons name="directions" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Indoor Map</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/imaging' as any)}>
+              <MaterialIcons name="portrait" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Imaging</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/ambulance-tracker' as any)}>
+              <MaterialIcons name="local-shipping" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Ambulance</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/family' as any)}>
+              <MaterialIcons name="people" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Family Hub</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/billing/insurance' as any)}>
+              <MaterialIcons name="security" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Insurance</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/appointments/reschedule' as any)}>
+              <MaterialIcons name="edit-calendar" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Reschedule</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/billing/receipt' as any)}>
+              <MaterialIcons name="receipt-long" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Receipt</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/notifications/settings' as any)}>
+              <MaterialIcons name="notifications-active" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Notif Settings</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/help' as any)}>
+              <MaterialIcons name="help-outline" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Help & Support</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/waiting-room' as any)}>
+              <MaterialIcons name="video-call" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Telehealth</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/timeline' as any)}>
+              <MaterialIcons name="timeline" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Timeline</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/sample-tracking' as any)}>
+              <MaterialIcons name="biotech" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Lab Tracking</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/home-sample-collection' as any)}>
+              <MaterialIcons name="home-work" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Home Draw</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/family/permissions' as any)}>
+              <MaterialIcons name="admin-panel-settings" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Permissions</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/recovery-check-in' as any)}>
+              <MaterialIcons name="assignment" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Daily Log</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/critical-alert' as any)}>
+              <MaterialIcons name="warning" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Critical Alert</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/command-centre' as any)}>
+              <MaterialIcons name="dashboard" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Ops Centre</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/billing/itemized-invoice' as any)}>
+              <MaterialIcons name="request-quote" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Invoice</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/medications/details' as any)}>
+              <MaterialIcons name="medication" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Med Info</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/hospital-journey' as any)}>
+              <MaterialIcons name="route" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Visit Tracker</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/health-summary' as any)}>
+              <MaterialIcons name="monitor-heart" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Health Card</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy/cart' as any)}>
+              <MaterialIcons name="shopping-cart" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Rx Cart</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/symptom-checker' as any)}>
+              <MaterialIcons name="healing" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Symptom Check</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/appointments/visit-prep' as any)}>
+              <MaterialIcons name="assignment-turned-in" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Visit Prep</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/lab-results' as any)}>
+              <MaterialIcons name="science" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Lab Reports</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy/order-tracking' as any)}>
+              <MaterialIcons name="local-shipping" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Rx Tracking</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/consultation-chat' as any)}>
+              <MaterialIcons name="chat" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Doctor Chat</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/medications/reminder' as any)}>
+              <MaterialIcons name="alarm" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Pill Alarm</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </ScrollView>
+
+        <View style={{ height: 100 }} />
+      </View>
+    </ScrollView>
     </SafeAreaView>
   );
 }
@@ -806,5 +952,26 @@ const styles = StyleSheet.create({
     ...typography.bodySm,
     color: colors.onSurfaceVariant,
     marginTop: 2,
+  },
+  ecosystemRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  ecoCard: {
+    flex: 1,
+    height: 80,
+    backgroundColor: colors.white,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    ...shadows.sm,
+  },
+  ecoLabel: {
+    ...typography.labelSm,
+    color: colors.onSurfaceVariant,
+    fontWeight: '700',
   },
 });
