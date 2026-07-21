@@ -513,6 +513,48 @@ export default function HomeScreen() {
               <Text style={styles.ecoLabel}>Pill Alarm</Text>
             </TouchableOpacity>
           </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/nurse-workspace' as any)}>
+              <MaterialIcons name="local-hospital" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Nurse Station</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/doctor-workstation' as any)}>
+              <MaterialIcons name="medical-services" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>MD Station</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/(auth)/clinician-signin' as any)}>
+              <MaterialIcons name="badge" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Staff Portal</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/vaccination' as any)}>
+              <MaterialIcons name="vaccines" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Vaccines</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/vitals-history' as any)}>
+              <MaterialIcons name="auto-graph" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Vitals Chart</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/profile/emergency-id' as any)}>
+              <MaterialIcons name="contact-emergency" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>ICE ID Card</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy/locator' as any)}>
+              <MaterialIcons name="store" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Rx Stores</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/nutrition-plan' as any)}>
+              <MaterialIcons name="restaurant" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Nutrition</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/profile/accessibility' as any)}>
+              <MaterialIcons name="accessibility-new" size={24} color={colors.primaryContainer} />
+              <Text style={styles.ecoLabel}>Accessibility</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={{ height: 100 }} />

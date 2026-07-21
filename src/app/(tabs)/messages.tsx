@@ -71,6 +71,7 @@ export default function MessagesScreen() {
               <TouchableOpacity
                 accessibilityRole="button"
                 key={conversation.id}
+                onPress={() => router.push(`/messages/${conversation.id}` as any)}
                 style={[styles.conversation, index < conversations.length - 1 && styles.conversationDivider]}>
                 <View style={[styles.avatar, { backgroundColor: conversation.color }]}>
                   <Text style={styles.avatarText}>{conversation.initials}</Text>

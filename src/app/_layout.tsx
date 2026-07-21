@@ -75,7 +75,8 @@ export default function RootLayout() {
       currentRoute === 'pharmacy' ||
       currentRoute === 'help' ||
       currentRoute === 'family' ||
-      currentRoute === 'messages';
+      currentRoute === 'messages' ||
+      currentRoute === 'profile';
 
     // On a cold launch the URL can resolve to the tab index before the stack's
     // initial route is applied. Force one branded startup pass per app mount.

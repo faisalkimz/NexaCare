@@ -11,12 +11,15 @@ export default function RecordsScreen() {
   const { isTablet, isDesktop, dashboardMaxWidth } = useResponsiveLayout();
 
   const handleCardPress = (id: string) => {
-    if (id === 'lab') router.push('/records/lab-result/lab-001' as any);
+    if (id === 'lab') router.push('/records/lab-results' as any);
     if (id === 'rx') router.push('/medications' as any);
+    if (id === 'vax') router.push('/records/vaccination' as any);
   };
 
   const handleCategoryPress = (title: string) => {
-    if (title === 'Lab Results') router.push('/records/lab-result/lab-001' as any);
+    if (title === 'Lab Results') router.push('/records/lab-results' as any);
+    if (title === 'Imaging') router.push('/records/imaging' as any);
+    if (title === 'Immunizations') router.push('/records/vaccination' as any);
     if (title === 'Medications') router.push('/medications' as any);
   };
   const categoryWidth = isDesktop ? '23%' : isTablet ? '31%' : '48%';
