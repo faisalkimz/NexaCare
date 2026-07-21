@@ -41,8 +41,8 @@ export const colors = {
   onErrorContainer: '#93000A',
 
   // Surface
-  surface: '#F7F9FB',
-  surfaceBright: '#F7F9FB',
+  surface: '#FFFFFF',
+  surfaceBright: '#FFFFFF',
   surfaceDim: '#D8DADC',
   surfaceContainerLowest: '#FFFFFF',
   surfaceContainerLow: '#F2F4F6',
@@ -67,7 +67,7 @@ export const colors = {
   inversePrimary: '#B1C5FF',
 
   // Background
-  background: '#F7F9FB',
+  background: '#FFFFFF',
 
   // Semantic - Healthcare
   success: '#12B76A',
@@ -77,7 +77,7 @@ export const colors = {
 
   // Splash Screen
   splashBackground: '#FFFFFF',
-  splashSurface: '#F7F9FB',
+  splashSurface: '#FFFFFF',
   splashAccent: '#175CD3',
   splashTextPrimary: '#424654',
   splashTextSecondary: '#737785',
@@ -86,7 +86,7 @@ export const colors = {
   nexaBlue: '#175CD3',
   healingTeal: '#0E9384',
   midnightNavy: '#102A43',
-  mainBackground: '#F8FAFC',
+  mainBackground: '#FFFFFF',
 
   // Utility
   white: '#FFFFFF',
