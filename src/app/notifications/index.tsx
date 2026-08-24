@@ -40,6 +40,14 @@ export default function NotificationsScreen() {
     );
   };
 
+  const handleNotificationPress = (item: AppNotification) => {
+    toggleRead(item.id);
+    if (item.type === 'appointment') router.push('/appointments' as any);
+    else if (item.type === 'medication') router.push('/medications' as any);
+    else if (item.type === 'lab-result' || item.type === 'critical-result') router.push('/records/lab-results' as any);
+    else if (item.type === 'payment') router.push('/billing' as any);
+  };
+
   const filteredNotifications = notifications.filter((n) =>
     filter === 'unread' ? !n.isRead : true
   );
@@ -115,7 +123,7 @@ export default function NotificationsScreen() {
               <TouchableOpacity
                 key={item.id}
                 style={[styles.card, !item.isRead && styles.cardUnread]}
-                onPress={() => toggleRead(item.id)}
+                onPress={() => handleNotificationPress(item)}
                 activeOpacity={0.7}
               >
                 <View style={[styles.iconBg, { backgroundColor: iconInfo.bg }]}>

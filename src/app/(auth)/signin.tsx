@@ -3,7 +3,8 @@ import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Platform } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useLocalization } from '../../hooks/useLocalization';
-import { colors, typography, spacing, radii } from '../../theme';
+import { useAppTheme } from '../../hooks/useAppTheme';
+import { typography, spacing, radii } from '../../theme';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import Svg, { Path } from 'react-native-svg';
@@ -12,6 +13,7 @@ export default function SignInScreen() {
   const router = useRouter();
   const { method: initialMethod } = useLocalSearchParams<{ method: 'phone' | 'email' | 'patient' }>();
   const { t } = useLocalization();
+  const { colors } = useAppTheme();
 
   const [activeTab, setActiveTab] = useState<'phone' | 'email' | 'patient'>(initialMethod || 'phone');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -62,7 +64,6 @@ export default function SignInScreen() {
     if (!validate()) return;
     setLoading(true);
 
-    // Simulate API call to send OTP
     setTimeout(async () => {
       setLoading(false);
       let targetValue = '';
@@ -70,7 +71,6 @@ export default function SignInScreen() {
       else if (activeTab === 'email') targetValue = emailAddress;
       else targetValue = patientID;
 
-      // Navigate to OTP screen
       router.push({
         pathname: '/(auth)/otp',
         params: { method: activeTab, target: targetValue },
@@ -79,10 +79,10 @@ export default function SignInScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       {/* TopAppBar header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{t('appName')}</Text>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.outlineVariant }]}>
+        <Text style={[styles.headerTitle, { color: colors.primaryContainer }]}>{t('appName')}</Text>
         <TouchableOpacity onPress={handleClose} style={styles.closeButton}>
           <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <Path
@@ -99,9 +99,9 @@ export default function SignInScreen() {
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets>
         {/* Form Box Card */}
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant }]}>
           <View style={styles.formHeader}>
-            <View style={styles.iconContainer}>
+            <View style={[styles.iconContainer, { backgroundColor: colors.primaryFixed }]}>
               <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                 <Path
                   d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"
@@ -109,8 +109,8 @@ export default function SignInScreen() {
                 />
               </Svg>
             </View>
-            <Text style={styles.title}>{t('appName')}</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.title, { color: colors.onSurface }]}>{t('appName')}</Text>
+            <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>
               {activeTab === 'phone'
                 ? 'Enter your phone number to receive a secure confirmation code.'
                 : activeTab === 'email'
@@ -120,23 +120,23 @@ export default function SignInScreen() {
           </View>
 
           {/* Segmented Control Tabs */}
-          <View style={styles.segmentedControl}>
+          <View style={[styles.segmentedControl, { backgroundColor: colors.surfaceContainerLow }]}>
             <TouchableOpacity
               onPress={() => handleTabChange('phone')}
-              style={[styles.tab, activeTab === 'phone' && styles.activeTab]}>
-              <Text style={[styles.tabText, activeTab === 'phone' && styles.activeTabText]}>Phone</Text>
+              style={[styles.tab, activeTab === 'phone' && [styles.activeTab, { backgroundColor: colors.surface }]]}>
+              <Text style={[styles.tabText, { color: colors.onSurfaceVariant }, activeTab === 'phone' && { color: colors.onSurface, fontWeight: 'bold' }]}>Phone</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={() => handleTabChange('email')}
-              style={[styles.tab, activeTab === 'email' && styles.activeTab]}>
-              <Text style={[styles.tabText, activeTab === 'email' && styles.activeTabText]}>Email</Text>
+              style={[styles.tab, activeTab === 'email' && [styles.activeTab, { backgroundColor: colors.surface }]]}>
+              <Text style={[styles.tabText, { color: colors.onSurfaceVariant }, activeTab === 'email' && { color: colors.onSurface, fontWeight: 'bold' }]}>Email</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={() => handleTabChange('patient')}
-              style={[styles.tab, activeTab === 'patient' && styles.activeTab]}>
-              <Text style={[styles.tabText, activeTab === 'patient' && styles.activeTabText]}>Patient ID</Text>
+              style={[styles.tab, activeTab === 'patient' && [styles.activeTab, { backgroundColor: colors.surface }]]}>
+              <Text style={[styles.tabText, { color: colors.onSurfaceVariant }, activeTab === 'patient' && { color: colors.onSurface, fontWeight: 'bold' }]}>Patient ID</Text>
             </TouchableOpacity>
           </View>
 
@@ -144,8 +144,8 @@ export default function SignInScreen() {
           <View style={styles.inputContainer}>
             {activeTab === 'phone' && (
               <View style={styles.phoneInputGroup}>
-                <View style={styles.countryCodeSelector}>
-                  <Text style={styles.countryText}>🇺🇬 +256</Text>
+                <View style={[styles.countryCodeSelector, { backgroundColor: colors.surfaceContainerLow }]}>
+                  <Text style={[styles.countryText, { color: colors.onSurface }]}>🇺🇬 +256</Text>
                 </View>
                 <View style={styles.phoneInputField}>
                   <Input
@@ -202,7 +202,7 @@ export default function SignInScreen() {
 
         {/* Security Footer Details */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>
+          <Text style={[styles.footerText, { color: colors.outline }]}>
             Your health data is encrypted and securely stored. By continuing, you agree to our Terms of Service.
           </Text>
           <View style={styles.securityBadge}>
@@ -212,7 +212,7 @@ export default function SignInScreen() {
                 fill={colors.secondary}
               />
             </Svg>
-            <Text style={styles.securityText}>{t('security_label')}</Text>
+            <Text style={[styles.securityText, { color: colors.secondary }]}>{t('security_label')}</Text>
           </View>
         </View>
       </ScrollView>
@@ -223,7 +223,6 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     height: 56,
@@ -232,12 +231,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
-    backgroundColor: colors.white,
   },
   headerTitle: {
     ...typography.titleLg,
-    color: colors.primaryContainer,
     fontWeight: 'bold',
   },
   closeButton: {
@@ -255,11 +251,9 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 560,
-    backgroundColor: colors.white,
     borderRadius: radii.xxl,
     padding: spacing.xl,
     borderWidth: 1,
-    borderColor: colors.outlineVariant,
     ...Platform.select({
       ios: {
         shadowColor: 'rgba(16, 42, 67, 0.04)',
@@ -280,26 +274,22 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.primaryFixed,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.md,
   },
   title: {
     ...typography.headlineLgMobile,
-    color: colors.onSurface,
     textAlign: 'center',
     marginBottom: spacing.xs,
   },
   subtitle: {
     ...typography.bodySm,
-    color: colors.onSurfaceVariant,
     textAlign: 'center',
     lineHeight: 20,
   },
   segmentedControl: {
     flexDirection: 'row',
-    backgroundColor: colors.surfaceContainerLow,
     borderRadius: radii.md,
     padding: 4,
     marginBottom: spacing.xl,
@@ -311,7 +301,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
   },
   activeTab: {
-    backgroundColor: colors.white,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
@@ -320,11 +309,6 @@ const styles = StyleSheet.create({
   },
   tabText: {
     ...typography.labelMd,
-    color: colors.onSurfaceVariant,
-  },
-  activeTabText: {
-    color: colors.onSurface,
-    fontWeight: 'bold',
   },
   inputContainer: {
     marginBottom: spacing.xl,
@@ -337,15 +321,13 @@ const styles = StyleSheet.create({
   countryCodeSelector: {
     width: 90,
     height: 48,
-    backgroundColor: colors.surfaceContainerLow,
     borderRadius: radii.lg,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 22, // Align with Input label offset
+    marginTop: 22,
   },
   countryText: {
     ...typography.bodyMd,
-    color: colors.onSurface,
   },
   phoneInputField: {
     flex: 1,
@@ -363,7 +345,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 16,
     textAlign: 'center',
-    color: colors.outline,
   },
   securityBadge: {
     flexDirection: 'row',
@@ -373,6 +354,5 @@ const styles = StyleSheet.create({
   },
   securityText: {
     ...typography.labelSm,
-    color: colors.secondary,
   },
 });

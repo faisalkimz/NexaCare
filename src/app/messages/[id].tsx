@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -68,6 +68,45 @@ export default function ConsultationChatScreen() {
     setInputMessage('');
   };
 
+  const handleVoiceCall = () => {
+    Alert.alert('Voice Call', 'Dialing Dr. Daniel Okello (+256 770 123456)...');
+  };
+
+  const handleVideoCall = () => {
+    router.push('/care/video-consultation' as any);
+  };
+
+  const handleAttachFile = (type: 'lab' | 'rx' | 'photo') => {
+    const title = type === 'lab' ? 'Lab_Report_Panel_Jul2026.pdf' : type === 'rx' ? 'Prescription_Refill.pdf' : 'Symptom_Photo_Captured.jpg';
+    const newMsg: ChatMessage = {
+      id: Date.now().toString(),
+      sender: 'patient',
+      text: `Attached: ${title}`,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      attachment: {
+        type: type === 'rx' ? 'rx' : 'lab',
+        title: title,
+        subtitle: 'Medical Record Attachment',
+      },
+    };
+    setMessages((prev) => [...prev, newMsg]);
+  };
+
+  const handleAttachPicker = () => {
+    Alert.alert('Attach File', 'Select medical record to attach:', [
+      { text: 'Attach Lab Report PDF', onPress: () => handleAttachFile('lab') },
+      { text: 'Attach Prescription PDF', onPress: () => handleAttachFile('rx') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  const handlePhotoPicker = () => {
+    Alert.alert('Capture Medical Photo', 'Capture image with device camera:', [
+      { text: 'Take Photo & Attach', onPress: () => handleAttachFile('photo') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Top Header Bar */}
@@ -88,10 +127,10 @@ export default function ConsultationChatScreen() {
         </View>
 
         <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.actionIconBtn}>
+          <TouchableOpacity style={styles.actionIconBtn} onPress={handleVoiceCall}>
             <MaterialIcons name="call" size={22} color={colors.primaryContainer} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionIconBtn}>
+          <TouchableOpacity style={styles.actionIconBtn} onPress={handleVideoCall}>
             <MaterialIcons name="videocam" size={22} color={colors.primaryContainer} />
           </TouchableOpacity>
         </View>
@@ -137,7 +176,10 @@ export default function ConsultationChatScreen() {
 
                   {/* Attachment Card if any */}
                   {item.attachment && (
-                    <TouchableOpacity style={styles.attachmentCard}>
+                    <TouchableOpacity 
+                      style={styles.attachmentCard}
+                      onPress={() => Alert.alert('View Attachment', `Opening ${item.attachment?.title}...`)}
+                    >
                       <View style={styles.attachmentIconBg}>
                         <MaterialIcons
                           name={item.attachment.type === 'rx' ? 'medication' : 'science'}
@@ -161,10 +203,10 @@ export default function ConsultationChatScreen() {
 
         {/* Chat Input Dock */}
         <View style={styles.inputDock}>
-          <TouchableOpacity style={styles.attachBtn}>
+          <TouchableOpacity style={styles.attachBtn} onPress={handleAttachPicker}>
             <MaterialIcons name="attach-file" size={22} color={colors.outline} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.attachBtn}>
+          <TouchableOpacity style={styles.attachBtn} onPress={handlePhotoPicker}>
             <MaterialIcons name="photo-camera" size={22} color={colors.outline} />
           </TouchableOpacity>
 

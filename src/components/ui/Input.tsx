@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, View, ViewStyle, TextStyle, StyleProp } from 'react-native';
-import { colors, typography, spacing, radii } from '../../theme';
+import { typography, spacing, radii } from '../../theme';
+import { useAppTheme } from '../../hooks/useAppTheme';
 
 interface InputProps {
   label?: string;
@@ -37,16 +38,18 @@ export function Input({
   autoCapitalize = 'none',
   editable = true,
 }: InputProps) {
+  const { colors } = useAppTheme();
   const [focused, setFocused] = React.useState(false);
 
   return (
     <View style={[styles.container, style as any]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && <Text style={[styles.label, { color: colors.onSurface }]}>{label}</Text>}
       <View
         style={[
           styles.inputWrapper,
-          focused && styles.focusedWrapper,
-          error && styles.errorWrapper,
+          { backgroundColor: colors.surfaceContainerLow, borderColor: 'transparent' },
+          focused && { borderColor: colors.primaryContainer, backgroundColor: colors.surfaceContainerLowest },
+          error && { borderColor: colors.error, backgroundColor: colors.errorContainer },
           !editable && styles.disabledWrapper,
         ]}
       >
@@ -64,14 +67,14 @@ export function Input({
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
           editable={editable}
-          style={[styles.input, inputStyle as any]}
+          style={[styles.input, { color: colors.onSurface }, inputStyle as any]}
         />
         {suffix && <View style={styles.suffixContainer}>{suffix}</View>}
       </View>
       {error ? (
-        <Text style={styles.errorText}>{error}</Text>
+        <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
       ) : helperText ? (
-        <Text style={styles.helperText}>{helperText}</Text>
+        <Text style={[styles.helperText, { color: colors.outline }]}>{helperText}</Text>
       ) : null}
     </View>
   );
@@ -84,26 +87,15 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.labelMd,
-    color: colors.onSurface,
     marginBottom: spacing.xs,
   },
   inputWrapper: {
     height: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceContainerLow,
     borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: 'transparent',
     paddingHorizontal: spacing.md,
-  },
-  focusedWrapper: {
-    borderColor: colors.primaryContainer,
-    backgroundColor: colors.white,
-  },
-  errorWrapper: {
-    borderColor: colors.error,
-    backgroundColor: colors.errorContainer,
   },
   disabledWrapper: {
     opacity: 0.6,
@@ -123,17 +115,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
     height: '100%',
     ...typography.bodyMd,
-    color: colors.onSurface,
-    padding: 0, // Reset default Android padding
+    padding: 0,
   },
   errorText: {
     ...typography.labelSm,
-    color: colors.error,
     marginTop: spacing.xs,
   },
   helperText: {
     ...typography.labelSm,
-    color: colors.outline,
     marginTop: spacing.xs,
   },
 });

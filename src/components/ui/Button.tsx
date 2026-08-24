@@ -1,6 +1,19 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, ActivityIndicator, ViewStyle, TextStyle, View, StyleProp } from 'react-native';
-import { colors, typography, spacing, radii, touchTarget } from '../../theme';
+import React, { useCallback } from 'react';
+import {
+  StyleSheet,
+  Text,
+  ActivityIndicator,
+  ViewStyle,
+  TextStyle,
+  View,
+  StyleProp,
+  Platform,
+  Pressable,
+  PressableStateCallbackType,
+} from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { typography, spacing, radii, touchTarget } from '../../theme';
+import { useAppTheme } from '../../hooks/useAppTheme';
 
 interface ButtonProps {
   title: string;
@@ -12,6 +25,8 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   icon?: React.ReactNode;
+  /** Suppress haptic feedback (e.g. for ghost/secondary low-importance actions) */
+  noHaptic?: boolean;
 }
 
 export function Button({
@@ -24,89 +39,140 @@ export function Button({
   style,
   textStyle,
   icon,
+  noHaptic = false,
 }: ButtonProps) {
-  const getContainerStyles = () => {
-    const base: ViewStyle[] = [styles.base];
+  const { colors } = useAppTheme();
 
-    // Variants
-    if (variant === 'primary') {
-      base.push(styles.primary);
-    } else if (variant === 'secondary') {
-      base.push(styles.secondary);
-    } else if (variant === 'outline') {
-      base.push(styles.outline);
-    } else if (variant === 'ghost') {
-      base.push(styles.ghost);
-    } else if (variant === 'destructive') {
-      base.push(styles.destructive);
+  const handlePress = useCallback(() => {
+    if (disabled || loading) return;
+    if (Platform.OS === 'ios' && !noHaptic) {
+      if (variant === 'destructive') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } else if (variant === 'primary') {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } else {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
     }
+    onPress();
+  }, [disabled, loading, noHaptic, onPress, variant]);
 
-    // Sizes
-    if (size === 'sm') {
-      base.push(styles.sm);
-    } else if (size === 'md') {
-      base.push(styles.md);
-    } else if (size === 'lg') {
-      base.push(styles.lg);
+  const getContainerVariantStyle = (): ViewStyle => {
+    switch (variant) {
+      case 'primary':
+        return { backgroundColor: colors.primaryContainer };
+      case 'secondary':
+        return {
+          backgroundColor: colors.surfaceContainer,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+        };
+      case 'outline':
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          borderColor: colors.primaryContainer,
+        };
+      case 'ghost':
+        return { backgroundColor: 'transparent' };
+      case 'destructive':
+        return { backgroundColor: colors.critical };
+      default:
+        return {};
     }
-
-    // States
-    if (disabled || loading) {
-      base.push(styles.disabled);
-    }
-
-    return base;
   };
 
-  const getTextStyles = () => {
-    const base: TextStyle[] = [styles.textBase];
-
-    // Variants
-    if (variant === 'primary') {
-      base.push(styles.textPrimary);
-    } else if (variant === 'secondary') {
-      base.push(styles.textSecondary);
-    } else if (variant === 'outline') {
-      base.push(styles.textOutline);
-    } else if (variant === 'ghost') {
-      base.push(styles.textGhost);
-    } else if (variant === 'destructive') {
-      base.push(styles.textDestructive);
+  const getTextVariantStyle = (): TextStyle => {
+    switch (variant) {
+      case 'primary':
+        return { color: colors.white };
+      case 'secondary':
+        return { color: colors.onSurface };
+      case 'outline':
+        return { color: colors.primaryContainer };
+      case 'ghost':
+        return { color: colors.primaryContainer };
+      case 'destructive':
+        return { color: colors.white };
+      default:
+        return {};
     }
+  };
 
-    // Sizes
-    if (size === 'sm') {
-      base.push(styles.textSm);
-    } else if (size === 'md') {
-      base.push(styles.textMd);
-    } else if (size === 'lg') {
-      base.push(styles.textLg);
+  const getSizeStyle = (): ViewStyle => {
+    switch (size) {
+      case 'sm':
+        return { height: 36, paddingHorizontal: spacing.md };
+      case 'md':
+        return { height: touchTarget.button, paddingHorizontal: spacing.lg };
+      case 'lg':
+        return { height: 56, paddingHorizontal: spacing.xl };
+      default:
+        return {};
     }
+  };
 
-    return base;
+  const getTextSizeStyle = (): TextStyle => {
+    switch (size) {
+      case 'sm':
+        return typography.labelSm;
+      case 'md':
+        return typography.labelMd;
+      case 'lg':
+        return typography.labelLg;
+      default:
+        return {};
+    }
+  };
+
+  const getRippleColor = () => {
+    switch (variant) {
+      case 'primary':
+      case 'destructive':
+        return 'rgba(255,255,255,0.25)';
+      case 'secondary':
+      case 'outline':
+        return 'rgba(23,92,211,0.1)';
+      case 'ghost':
+        return 'rgba(23,92,211,0.08)';
+      default:
+        return 'rgba(0,0,0,0.1)';
+    }
   };
 
   return (
-    <TouchableOpacity
+    <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
-      onPress={onPress}
+      onPress={handlePress}
       disabled={disabled || loading}
-      activeOpacity={0.7}
-      style={[getContainerStyles(), style as any]}
+      android_ripple={{
+        color: getRippleColor(),
+        borderless: false,
+      }}
+      style={({ pressed }: PressableStateCallbackType) => [
+        styles.base,
+        getSizeStyle(),
+        getContainerVariantStyle(),
+        (disabled || loading) && styles.disabled,
+        pressed && Platform.OS === 'ios' && styles.pressed,
+        style as ViewStyle,
+      ]}
     >
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'primary' || variant === 'destructive' ? colors.white : colors.primary}
+          color={variant === 'primary' || variant === 'destructive' ? colors.white : colors.primaryContainer}
         />
       ) : (
         <View style={styles.content}>
           {icon && <View style={styles.iconContainer}>{icon}</View>}
-          <Text style={[getTextStyles(), textStyle as any]}>{title}</Text>
+          <Text style={[styles.textBase, getTextSizeStyle(), getTextVariantStyle(), textStyle as TextStyle]}>
+            {title}
+          </Text>
         </View>
       )}
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -116,6 +182,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
+    overflow: 'hidden',
   },
   content: {
     flexDirection: 'row',
@@ -131,67 +198,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     flexShrink: 1,
   },
-  // Variants
-  primary: {
-    backgroundColor: colors.primaryContainer,
-  },
-  secondary: {
-    backgroundColor: colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.primaryContainer,
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-  },
-  destructive: {
-    backgroundColor: colors.critical,
-  },
-  // Sizes
-  sm: {
-    height: 36,
-    paddingHorizontal: spacing.md,
-  },
-  md: {
-    height: touchTarget.button,
-    paddingHorizontal: spacing.lg,
-  },
-  lg: {
-    height: 56,
-    paddingHorizontal: spacing.xl,
-  },
-  // Text Colors
-  textPrimary: {
-    color: colors.white,
-  },
-  textSecondary: {
-    color: colors.onSurface,
-  },
-  textOutline: {
-    color: colors.primaryContainer,
-  },
-  textGhost: {
-    color: colors.primaryContainer,
-  },
-  textDestructive: {
-    color: colors.white,
-  },
-  // Text Sizes
-  textSm: {
-    ...typography.labelSm,
-  },
-  textMd: {
-    ...typography.labelMd,
-  },
-  textLg: {
-    ...typography.labelLg,
-  },
-  // Disabled
-  disabled: {
-    opacity: 0.6,
-  },
+  disabled: { opacity: 0.6 },
+  pressed: { opacity: 0.85 },
 });
