@@ -1,10 +1,20 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  TouchableOpacity,
+  RefreshControl,
+  Pressable,
+  Modal,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useLocalization } from '../../hooks/useLocalization';
 import { useResponsiveLayout } from '../../hooks/useResponsiveLayout';
-import { colors, typography, spacing, radii, shadows } from '../../theme';
+import { useAppTheme } from '../../hooks/useAppTheme';
+import { typography, spacing, radii, shadows } from '../../theme';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Svg, { Path } from 'react-native-svg';
@@ -18,18 +28,80 @@ import {
   mockJourneyStages,
 } from '../../mocks/data';
 
+interface EcosystemItem {
+  id: string;
+  label: string;
+  icon: keyof typeof MaterialIcons.glyphMap;
+  route: string;
+  category: 'Clinical' | 'Records' | 'Pharmacy' | 'Account';
+}
+
+const ECOSYSTEM_SERVICES: EcosystemItem[] = [
+  { id: '1', label: 'Check-In QR', icon: 'qr-code', route: 'modal:qr', category: 'Clinical' },
+  { id: '2', label: 'Pharmacy', icon: 'local-pharmacy', route: '/pharmacy', category: 'Pharmacy' },
+  { id: '3', label: 'Indoor Map', icon: 'directions', route: '/care/navigation', category: 'Clinical' },
+  { id: '4', label: 'Imaging', icon: 'portrait', route: '/records/imaging', category: 'Records' },
+  { id: '5', label: 'Ambulance', icon: 'local-shipping', route: '/care/ambulance-tracker', category: 'Clinical' },
+  { id: '6', label: 'Family Hub', icon: 'people', route: '/family', category: 'Account' },
+  { id: '7', label: 'Insurance', icon: 'security', route: '/billing/insurance', category: 'Account' },
+  { id: '8', label: 'Reschedule', icon: 'edit-calendar', route: '/appointments/reschedule', category: 'Clinical' },
+  { id: '9', label: 'Receipt', icon: 'receipt-long', route: '/billing/receipt', category: 'Records' },
+  { id: '10', label: 'Notif Settings', icon: 'notifications-active', route: '/notifications/settings', category: 'Account' },
+  { id: '11', label: 'Help & Support', icon: 'help-outline', route: '/help', category: 'Account' },
+  { id: '12', label: 'Telehealth', icon: 'video-call', route: '/care/waiting-room', category: 'Clinical' },
+  { id: '13', label: 'Timeline', icon: 'timeline', route: '/records/timeline', category: 'Records' },
+  { id: '14', label: 'Lab Tracking', icon: 'biotech', route: '/records/sample-tracking', category: 'Records' },
+  { id: '15', label: 'Home Draw', icon: 'home-work', route: '/records/home-sample-collection', category: 'Clinical' },
+  { id: '16', label: 'Permissions', icon: 'admin-panel-settings', route: '/family/permissions', category: 'Account' },
+  { id: '17', label: 'Daily Log', icon: 'assignment', route: '/care/recovery-check-in', category: 'Clinical' },
+  { id: '18', label: 'Critical Alert', icon: 'warning', route: '/records/critical-alert', category: 'Records' },
+  { id: '19', label: 'Ops Centre', icon: 'dashboard', route: '/care/command-centre', category: 'Clinical' },
+  { id: '20', label: 'Invoice', icon: 'request-quote', route: '/billing/itemized-invoice', category: 'Records' },
+  { id: '21', label: 'Med Info', icon: 'medication', route: '/medications/details', category: 'Pharmacy' },
+  { id: '22', label: 'Visit Tracker', icon: 'route', route: '/care/hospital-journey', category: 'Clinical' },
+  { id: '23', label: 'Health Card', icon: 'monitor-heart', route: '/records/health-summary', category: 'Records' },
+  { id: '24', label: 'Rx Cart', icon: 'shopping-cart', route: '/pharmacy/cart', category: 'Pharmacy' },
+  { id: '25', label: 'Symptom Check', icon: 'healing', route: '/care/symptom-checker', category: 'Clinical' },
+  { id: '26', label: 'Visit Prep', icon: 'assignment-turned-in', route: '/appointments/visit-prep', category: 'Clinical' },
+  { id: '27', label: 'Lab Reports', icon: 'science', route: '/records/lab-results', category: 'Records' },
+  { id: '28', label: 'Rx Tracking', icon: 'local-shipping', route: '/pharmacy/order-tracking', category: 'Pharmacy' },
+  { id: '29', label: 'Doctor Chat', icon: 'chat', route: '/care/consultation-chat', category: 'Clinical' },
+  { id: '30', label: 'Pill Alarm', icon: 'alarm', route: '/medications/reminder', category: 'Pharmacy' },
+  { id: '31', label: 'Nurse Station', icon: 'local-hospital', route: '/care/nurse-workspace', category: 'Clinical' },
+  { id: '32', label: 'MD Station', icon: 'medical-services', route: '/care/doctor-workstation', category: 'Clinical' },
+  { id: '33', label: 'Staff Portal', icon: 'badge', route: '/(auth)/clinician-signin', category: 'Account' },
+  { id: '34', label: 'Vaccines', icon: 'vaccines', route: '/records/vaccination', category: 'Records' },
+  { id: '35', label: 'Vitals Chart', icon: 'auto-graph', route: '/records/vitals-history', category: 'Records' },
+  { id: '36', label: 'ICE ID Card', icon: 'contact-emergency', route: '/profile/emergency-id', category: 'Account' },
+  { id: '37', label: 'Rx Stores', icon: 'store', route: '/pharmacy/locator', category: 'Pharmacy' },
+  { id: '38', label: 'Nutrition', icon: 'restaurant', route: '/care/nutrition-plan', category: 'Clinical' },
+  { id: '39', label: 'Accessibility', icon: 'accessibility-new', route: '/profile/accessibility', category: 'Account' },
+];
+
+const CATEGORIES = ['All', 'Clinical', 'Records', 'Pharmacy', 'Account'] as const;
+
 export default function HomeScreen() {
   const router = useRouter();
   const { t } = useLocalization();
   const { isCompact, isTablet, dashboardMaxWidth } = useResponsiveLayout();
+  const { colors, isDark } = useAppTheme();
 
   // Demo simulation states
   const [checkedIn, setCheckedIn] = useState(false);
   const [medTaken, setMedTaken] = useState(false);
   const [reminderSet, setReminderSet] = useState(false);
   const [activeProfile, setActiveProfile] = useState<'Amina' | 'Malik' | 'Sarah'>('Amina');
+  const [refreshing, setRefreshing] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<typeof CATEGORIES[number]>('All');
+  const [qrModalVisible, setQrModalVisible] = useState(false);
 
-  // Handle mock profile switching
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    setTimeout(() => {
+      setRefreshing(false);
+    }, 1000);
+  }, []);
+
   const handleProfileSwitch = (name: 'Amina' | 'Malik' | 'Sarah') => {
     setActiveProfile(name);
   };
@@ -57,7 +129,18 @@ export default function HomeScreen() {
     }
   };
 
-  // Helper for quick action cards
+  const handleEcosystemPress = (route: string) => {
+    if (route === 'modal:qr') {
+      setQrModalVisible(true);
+    } else {
+      router.push(route as any);
+    }
+  };
+
+  const filteredServices = selectedCategory === 'All'
+    ? ECOSYSTEM_SERVICES
+    : ECOSYSTEM_SERVICES.filter(s => s.category === selectedCategory);
+
   const renderQuickAction = (label: string, actionKey: string, path: string) => {
     return (
       <TouchableOpacity
@@ -65,38 +148,38 @@ export default function HomeScreen() {
         style={[styles.actionButton, isTablet && styles.actionButtonTablet]}
         activeOpacity={0.7}
       >
-        <View style={styles.actionIconContainer}>
+        <View style={[styles.actionIconContainer, { backgroundColor: colors.surfaceContainerLow }]}>
           <Svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <Path d={path} fill={colors.primaryContainer} />
           </Svg>
         </View>
-        <Text style={styles.actionLabel}>{label}</Text>
+        <Text style={[styles.actionLabel, { color: colors.onSurfaceVariant }]}>{label}</Text>
       </TouchableOpacity>
     );
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top']}>
       {/* Header with Avatar and notifications */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.outlineVariant }]}>
         <View style={styles.headerContent}>
           <View style={styles.profileSummary}>
-            <View style={styles.avatarPlaceholder}>
-              <Text style={styles.avatarText}>
+            <View style={[styles.avatarPlaceholder, { backgroundColor: colors.primaryContainer }]}>
+              <Text style={[styles.avatarText, { color: colors.onPrimary }]}>
                 {activeProfile === 'Amina' ? 'AN' : activeProfile === 'Malik' ? 'MS' : 'SN'}
               </Text>
             </View>
             <View style={styles.headerTextBlock}>
-              <Text style={styles.headerTitle}>{t('appName')} OS</Text>
-              <Text style={styles.patientID} numberOfLines={1}>
+              <Text style={[styles.headerTitle, { color: colors.primaryContainer }]}>{t('appName')} OS</Text>
+              <Text style={[styles.patientID, { color: colors.outline }]} numberOfLines={1}>
                 ID: {activeProfile === 'Amina' ? mockPatient.patientNumber : activeProfile === 'Malik' ? 'NX-778122' : 'NX-990812'}
               </Text>
             </View>
           </View>
 
           {!isCompact && (
-            <View style={styles.demoBadge}>
-              <Text style={styles.demoBadgeText}>Demo Mode</Text>
+            <View style={[styles.demoBadge, { backgroundColor: colors.warning }]}>
+              <Text style={[styles.demoBadgeText, { color: colors.white }]}>Demo Mode</Text>
             </View>
           )}
 
@@ -115,451 +198,385 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primaryContainer}
+            colors={[colors.primaryContainer]}
+          />
+        }
+      >
         <View style={[styles.contentShell, { maxWidth: dashboardMaxWidth }]}>
-        {/* Switch Profile bar */}
-        <View style={styles.profileBar}>
-          <Text style={styles.sectionLabel}>Active Patient: </Text>
-          <View style={styles.profileTabs}>
-            <TouchableOpacity
-              onPress={() => handleProfileSwitch('Amina')}
-              style={[styles.profileTab, activeProfile === 'Amina' && styles.activeProfileTab]}
-            >
-              <Text style={[styles.profileTabText, activeProfile === 'Amina' && styles.activeProfileTabText]}>Amina</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => handleProfileSwitch('Malik')}
-              style={[styles.profileTab, activeProfile === 'Malik' && styles.activeProfileTab]}
-            >
-              <Text style={[styles.profileTabText, activeProfile === 'Malik' && styles.activeProfileTabText]}>Malik</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => handleProfileSwitch('Sarah')}
-              style={[styles.profileTab, activeProfile === 'Sarah' && styles.activeProfileTab]}
-            >
-              <Text style={[styles.profileTabText, activeProfile === 'Sarah' && styles.activeProfileTabText]}>Sarah</Text>
-            </TouchableOpacity>
+          {/* Switch Profile bar */}
+          <View style={styles.profileBar}>
+            <Text style={[styles.sectionLabel, { color: colors.onSurfaceVariant }]}>Active Patient: </Text>
+            <View style={styles.profileTabs}>
+              {(['Amina', 'Malik', 'Sarah'] as const).map((name) => (
+                <TouchableOpacity
+                  key={name}
+                  onPress={() => handleProfileSwitch(name)}
+                  style={[
+                    styles.profileTab,
+                    { backgroundColor: colors.surfaceContainerLow },
+                    activeProfile === name && { backgroundColor: colors.primaryContainer },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.profileTabText,
+                      { color: colors.onSurfaceVariant },
+                      activeProfile === name && { color: colors.white },
+                    ]}
+                  >
+                    {name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-        </View>
 
-        {/* Hero Welcome text */}
-        <View style={styles.heroSection}>
-          <Text style={styles.greeting}>
-            {t('greet_morning', { name: activeProfile === 'Amina' ? 'Amina' : activeProfile === 'Malik' ? 'Malik' : 'Sarah' })}
-          </Text>
-          <Text style={styles.heroSub}>{t('next_visit_ready')}</Text>
-        </View>
+          {/* Hero Welcome text */}
+          <View style={styles.heroSection}>
+            <Text style={[styles.greeting, { color: colors.onSurface }]}>
+              {t('greet_morning', { name: activeProfile })}
+            </Text>
+            <Text style={[styles.heroSub, { color: colors.onSurfaceVariant }]}>{t('next_visit_ready')}</Text>
+          </View>
 
-        {/* Checked In / Live journey flow simulator */}
-        {checkedIn && activeProfile === 'Amina' && (
-          <Card variant="glass" style={styles.journeyCard}>
-            <View style={styles.journeyHeader}>
-              <View style={styles.journeyIcon}>
-                <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <Path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z" fill="white" />
-                </Svg>
+          {/* Checked In / Live journey flow simulator */}
+          {checkedIn && activeProfile === 'Amina' && (
+            <Card variant="glass" style={styles.journeyCard}>
+              <View style={styles.journeyHeader}>
+                <View style={styles.journeyIcon}>
+                  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <Path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z" fill="white" />
+                  </Svg>
+                </View>
+                <View>
+                  <Text style={styles.journeyTitle}>{t('waiting_header')}</Text>
+                  <Text style={styles.journeySub}>Cardiology, Level 2</Text>
+                </View>
               </View>
-              <View>
-                <Text style={styles.journeyTitle}>{t('waiting_header')}</Text>
-                <Text style={styles.journeySub}>Cardiology, Level 2</Text>
-              </View>
-            </View>
 
-            <View style={styles.journeyStats}>
-              <View>
-                <Text style={styles.statLabel}>{t('queue_status')}</Text>
-                <Text style={styles.statValue}>Number 4</Text>
+              <View style={styles.journeyStats}>
+                <View>
+                  <Text style={styles.statLabel}>{t('queue_status')}</Text>
+                  <Text style={styles.statValue}>Number 4</Text>
+                </View>
+                <View>
+                  <Text style={styles.statLabel}>{t('est_wait')}</Text>
+                  <Text style={styles.statValue}>~18 min</Text>
+                </View>
               </View>
-              <View>
-                <Text style={styles.statLabel}>{t('est_wait')}</Text>
-                <Text style={styles.statValue}>~18 min</Text>
-              </View>
-            </View>
 
-            {/* Vertical journey progress */}
-            <View style={styles.progressContainer}>
-              {mockJourneyStages.map((stage, idx) => {
-                const isCompleted = stage.status === 'completed';
-                const isCurrent = stage.status === 'current';
-                return (
-                  <View key={stage.id} style={styles.progressStep}>
-                    <View style={styles.stepIndicator}>
-                      <View
+              {/* Vertical journey progress */}
+              <View style={styles.progressContainer}>
+                {mockJourneyStages.map((stage, idx) => {
+                  const isCompleted = stage.status === 'completed';
+                  const isCurrent = stage.status === 'current';
+                  return (
+                    <View key={stage.id} style={styles.progressStep}>
+                      <View style={styles.stepIndicator}>
+                        <View
+                          style={[
+                            styles.stepDot,
+                            isCompleted && styles.dotCompleted,
+                            isCurrent && styles.dotCurrent,
+                          ]}
+                        >
+                          {isCompleted && (
+                            <Svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                              <Path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="white" />
+                            </Svg>
+                          )}
+                          {isCurrent && <View style={styles.pulseDot} />}
+                        </View>
+                        {idx < mockJourneyStages.length - 1 && (
+                          <View style={[styles.stepLine, isCompleted && styles.lineCompleted]} />
+                        )}
+                      </View>
+                      <Text
                         style={[
-                          styles.stepDot,
-                          isCompleted && styles.dotCompleted,
-                          isCurrent && styles.dotCurrent,
+                          styles.stepLabel,
+                          isCurrent && styles.labelCurrent,
+                          !isCompleted && !isCurrent && styles.labelUpcoming,
                         ]}
                       >
-                        {isCompleted && (
-                          <Svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                            <Path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" fill="white" />
-                          </Svg>
-                        )}
-                        {isCurrent && <View style={styles.pulseDot} />}
-                      </View>
-                      {idx < mockJourneyStages.length - 1 && (
-                        <View style={[styles.stepLine, isCompleted && styles.lineCompleted]} />
-                      )}
+                        {stage.name}
+                      </Text>
                     </View>
-                    <Text
-                      style={[
-                        styles.stepLabel,
-                        isCurrent && styles.labelCurrent,
-                        !isCompleted && !isCurrent && styles.labelUpcoming,
-                      ]}
-                    >
-                      {stage.name}
-                    </Text>
+                  );
+                })}
+              </View>
+              
+              <Button
+                title="Reset Live Status"
+                onPress={() => setCheckedIn(false)}
+                variant="outline"
+                textStyle={{ color: colors.white }}
+                style={{ borderColor: colors.white, marginTop: spacing.md }}
+              />
+            </Card>
+          )}
+
+          {/* Regular Upcoming Appointment Card */}
+          {(!checkedIn || activeProfile !== 'Amina') && (
+            <Card variant="surface" style={styles.appointmentCard}>
+              <View style={styles.cardHeaderRow}>
+                <View style={styles.statusBadge}>
+                  <Text style={styles.statusBadgeText}>Confirmed</Text>
+                </View>
+                <Text style={[styles.appointmentDate, { color: colors.outline }]}>22 July 2026, 10:30 AM</Text>
+              </View>
+
+              <View style={styles.doctorInfoRow}>
+                <View style={[styles.doctorAvatarPlaceholder, { backgroundColor: colors.primaryFixed }]}>
+                  <Text style={[styles.doctorAvatarText, { color: colors.primaryContainer }]}>DO</Text>
+                </View>
+                <View>
+                  <Text style={[styles.doctorName, { color: colors.onSurface }]}>{mockAppointment.doctor.name}</Text>
+                  <Text style={[styles.doctorSpecialty, { color: colors.primaryContainer }]}>{mockAppointment.doctor.title}</Text>
+                  <View style={styles.locationRow}>
+                    <Svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                      <Path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill={colors.onSurfaceVariant} />
+                    </Svg>
+                    <Text style={[styles.locationText, { color: colors.onSurfaceVariant }]}>{mockAppointment.location}</Text>
                   </View>
-                );
-              })}
-            </View>
-            
-            <Button
-              title="Reset Live Status"
-              onPress={() => setCheckedIn(false)}
-              variant="outline"
-              textStyle={{ color: colors.white }}
-              style={{ borderColor: colors.white, marginTop: spacing.md }}
-            />
-          </Card>
-        )}
-
-        {/* Regular Upcoming Appointment Card */}
-        {(!checkedIn || activeProfile !== 'Amina') && (
-          <Card variant="surface" style={styles.appointmentCard}>
-            <View style={styles.cardHeaderRow}>
-              <View style={styles.statusBadge}>
-                <Text style={styles.statusBadgeText}>Confirmed</Text>
-              </View>
-              <Text style={styles.appointmentDate}>22 July 2026, 10:30 AM</Text>
-            </View>
-
-            <View style={styles.doctorInfoRow}>
-              <View style={styles.doctorAvatarPlaceholder}>
-                <Text style={styles.doctorAvatarText}>DO</Text>
-              </View>
-              <View>
-                <Text style={styles.doctorName}>{mockAppointment.doctor.name}</Text>
-                <Text style={styles.doctorSpecialty}>{mockAppointment.doctor.title}</Text>
-                <View style={styles.locationRow}>
-                  <Svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <Path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill={colors.onSurfaceVariant} />
-                  </Svg>
-                  <Text style={styles.locationText}>{mockAppointment.location}</Text>
                 </View>
               </View>
-            </View>
 
-            {activeProfile === 'Amina' && (
-              <View style={styles.cardActions}>
-                <Button
-                  title="Check in"
-                  onPress={() => router.push('/records/check-in' as any)}
-                  style={styles.cardBtn}
-                />
-                <Button
-                  title="View appointment"
-                  onPress={() => router.push('/appointments' as any)}
-                  variant="outline"
-                  style={styles.cardBtn}
-                />
-              </View>
-            )}
-          </Card>
-        )}
-
-        {/* Quick Actions Grid */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('quick_actions')}</Text>
-          <View style={styles.actionsGrid}>
-            {renderQuickAction(t('action_book'), 'book', 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm-5-7H7v2h7v-2z')}
-            {renderQuickAction(t('action_consult'), 'consult', 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4zM14 13h-3v3H9v-3H6v-2h3V8h2v3h3v2z')}
-            {renderQuickAction(t('action_order'), 'meds', 'M6 3h12v2H6zm0 14h12v2H6zm0-7h12v2H6z')}
-            {renderQuickAction(t('action_lab'), 'lab', 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z')}
-            {renderQuickAction(t('action_records'), 'records', 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z')}
-            {renderQuickAction(t('action_pay'), 'pay', 'M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z')}
-          </View>
-        </View>
-
-        {/* Today's Medication Widget */}
-        {activeProfile === 'Amina' && (
-          <View style={styles.section}>
-            <Card variant="surface" style={[styles.medicationCard, medTaken && styles.medTakenCard]}>
-              <View style={styles.medHeader}>
-                <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <Path d="M6 3h12v2H6zm0 14h12v2H6zm0-7h12v2H6z" fill={colors.primaryContainer} />
-                </Svg>
-                <Text style={styles.medHeaderTitle}>{t('medication_today')}</Text>
-              </View>
-
-              <View style={styles.medBody}>
-                <Text style={styles.medName}>{mockMedication.name}</Text>
-                <Text style={styles.medInstruction}>{mockMedication.instructions}</Text>
-                <Text style={[styles.medTime, medTaken && styles.medTimeTaken]}>
-                  {medTaken ? 'Marked as taken' : t('med_due', { time: mockMedication.dueTime })}
-                </Text>
-              </View>
-
-              <View style={styles.medActions}>
-                {!medTaken ? (
-                  <>
-                    <Button
-                      title={t('med_taken')}
-                      onPress={() => setMedTaken(true)}
-                      size="sm"
-                      style={styles.medBtn}
-                    />
-                    <Button
-                      title={reminderSet ? 'Reminder set' : t('med_remind')}
-                      onPress={() => setReminderSet(true)}
-                      variant="outline"
-                      size="sm"
-                      disabled={reminderSet}
-                      style={styles.medBtn}
-                    />
-                  </>
-                ) : (
+              {activeProfile === 'Amina' && (
+                <View style={[styles.cardActions, { borderTopColor: colors.outlineVariant }]}>
                   <Button
-                    title="Undo Taken Mark"
-                    onPress={() => setMedTaken(false)}
-                    variant="ghost"
-                    size="sm"
-                    style={{ flex: 1 }}
+                    title="Check in"
+                    onPress={() => setQrModalVisible(true)}
+                    style={styles.cardBtn}
                   />
-                )}
-              </View>
-            </Card>
-          </View>
-        )}
-
-        {/* Health Overview Vitals */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Health Overview</Text>
-          <View style={styles.vitalsRow}>
-            <Card style={styles.vitalMiniCard}>
-              <Text style={styles.vitalLabel}>BP</Text>
-              <Text style={styles.vitalValue}>
-                {mockVitals.bloodPressure.systolic}/{mockVitals.bloodPressure.diastolic}
-              </Text>
-              <Text style={styles.vitalUnit}>mmHg</Text>
-            </Card>
-
-            <Card style={styles.vitalMiniCard}>
-              <Text style={styles.vitalLabel}>Heart Rate</Text>
-              <Text style={styles.vitalValue}>{mockVitals.heartRate}</Text>
-              <Text style={styles.vitalUnit}>bpm</Text>
-            </Card>
-          </View>
-        </View>
-
-        {/* Recent Results Widget */}
-        <View style={styles.section}>
-          <TouchableOpacity activeOpacity={0.8} onPress={() => router.push('/records/lab-result/lab-001' as any)}>
-            <Card style={styles.resultCard}>
-              <View style={styles.resultHeader}>
-                <Text style={styles.resultLabel}>{t('recent_result')}</Text>
-                <View style={styles.resultStatusBadge}>
-                  <Text style={styles.resultStatusText}>{t('result_range')}</Text>
+                  <Button
+                    title="View appointment"
+                    onPress={() => router.push('/appointments' as any)}
+                    variant="outline"
+                    style={styles.cardBtn}
+                  />
                 </View>
-              </View>
-              <Text style={styles.resultTitle}>{mockNormalLabResult.testName}</Text>
-              <Text style={styles.resultSub}>Reviewed by {mockNormalLabResult.reviewedBy}</Text>
+              )}
             </Card>
-          </TouchableOpacity>
-        </View>
+          )}
 
-        {/* Ecosystem Services Grid */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Ecosystem Services</Text>
-          <View style={styles.ecosystemRow}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/check-in' as any)}>
-              <MaterialIcons name="qr-code" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Check-In QR</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy' as any)}>
-              <MaterialIcons name="local-pharmacy" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Pharmacy</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/navigation' as any)}>
-              <MaterialIcons name="directions" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Indoor Map</Text>
+          {/* Quick Actions Grid */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>{t('quick_actions')}</Text>
+            <View style={styles.actionsGrid}>
+              {renderQuickAction(t('action_book'), 'book', 'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm-5-7H7v2h7v-2z')}
+              {renderQuickAction(t('action_consult'), 'consult', 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4zM14 13h-3v3H9v-3H6v-2h3V8h2v3h3v2z')}
+              {renderQuickAction(t('action_order'), 'meds', 'M6 3h12v2H6zm0 14h12v2H6zm0-7h12v2H6z')}
+              {renderQuickAction(t('action_lab'), 'lab', 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z')}
+              {renderQuickAction(t('action_records'), 'records', 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z')}
+              {renderQuickAction(t('action_pay'), 'pay', 'M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z')}
+            </View>
+          </View>
+
+          {/* Today's Medication Widget */}
+          {activeProfile === 'Amina' && (
+            <View style={styles.section}>
+              <Card variant="surface" style={[styles.medicationCard, medTaken && styles.medTakenCard]}>
+                <View style={styles.medHeader}>
+                  <Svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <Path d="M6 3h12v2H6zm0 14h12v2H6zm0-7h12v2H6z" fill={colors.primaryContainer} />
+                  </Svg>
+                  <Text style={[styles.medHeaderTitle, { color: colors.onSurface }]}>{t('medication_today')}</Text>
+                </View>
+
+                <View style={styles.medBody}>
+                  <Text style={[styles.medName, { color: colors.onSurface }]}>{mockMedication.name}</Text>
+                  <Text style={[styles.medInstruction, { color: colors.onSurfaceVariant }]}>{mockMedication.instructions}</Text>
+                  <Text style={[styles.medTime, medTaken && styles.medTimeTaken]}>
+                    {medTaken ? 'Marked as taken' : t('med_due', { time: mockMedication.dueTime })}
+                  </Text>
+                </View>
+
+                <View style={styles.medActions}>
+                  {!medTaken ? (
+                    <>
+                      <Button
+                        title={t('med_taken')}
+                        onPress={() => setMedTaken(true)}
+                        size="sm"
+                        style={styles.medBtn}
+                      />
+                      <Button
+                        title={reminderSet ? 'Reminder set' : t('med_remind')}
+                        onPress={() => setReminderSet(true)}
+                        variant="outline"
+                        size="sm"
+                        disabled={reminderSet}
+                        style={styles.medBtn}
+                      />
+                    </>
+                  ) : (
+                    <Button
+                      title="Undo Taken Mark"
+                      onPress={() => setMedTaken(false)}
+                      variant="ghost"
+                      size="sm"
+                      style={{ flex: 1 }}
+                    />
+                  )}
+                </View>
+              </Card>
+            </View>
+          )}
+
+          {/* Expanded Health Overview Vitals */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.onSurface }]}>Health Overview</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
+              <Card style={styles.vitalMiniCardHorizontal}>
+                <MaterialIcons name="favorite" size={20} color={colors.critical} />
+                <Text style={[styles.vitalLabel, { color: colors.outline }]}>Blood Pressure</Text>
+                <Text style={[styles.vitalValue, { color: colors.onSurface }]}>
+                  {mockVitals.bloodPressure.systolic}/{mockVitals.bloodPressure.diastolic}
+                </Text>
+                <Text style={[styles.vitalUnit, { color: colors.outline }]}>mmHg</Text>
+              </Card>
+
+              <Card style={styles.vitalMiniCardHorizontal}>
+                <MaterialIcons name="monitor-heart" size={20} color={colors.primaryContainer} />
+                <Text style={[styles.vitalLabel, { color: colors.outline }]}>Heart Rate</Text>
+                <Text style={[styles.vitalValue, { color: colors.onSurface }]}>{mockVitals.heartRate}</Text>
+                <Text style={[styles.vitalUnit, { color: colors.outline }]}>bpm</Text>
+              </Card>
+
+              <Card style={styles.vitalMiniCardHorizontal}>
+                <MaterialIcons name="bloodtype" size={20} color={colors.warning} />
+                <Text style={[styles.vitalLabel, { color: colors.outline }]}>Blood Glucose</Text>
+                <Text style={[styles.vitalValue, { color: colors.onSurface }]}>{mockVitals.bloodGlucose}</Text>
+                <Text style={[styles.vitalUnit, { color: colors.outline }]}>mmol/L</Text>
+              </Card>
+
+              <Card style={styles.vitalMiniCardHorizontal}>
+                <MaterialIcons name="thermostat" size={20} color={colors.secondary} />
+                <Text style={[styles.vitalLabel, { color: colors.outline }]}>Body Temp</Text>
+                <Text style={[styles.vitalValue, { color: colors.onSurface }]}>{mockVitals.temperature}°C</Text>
+                <Text style={[styles.vitalUnit, { color: colors.outline }]}>Normal</Text>
+              </Card>
+
+              <Card style={styles.vitalMiniCardHorizontal}>
+                <MaterialIcons name="air" size={20} color={colors.primary} />
+                <Text style={[styles.vitalLabel, { color: colors.outline }]}>SpO2</Text>
+                <Text style={[styles.vitalValue, { color: colors.onSurface }]}>{mockVitals.oxygenSaturation}%</Text>
+                <Text style={[styles.vitalUnit, { color: colors.outline }]}>Optimal</Text>
+              </Card>
+            </ScrollView>
+          </View>
+
+          {/* Recent Results Widget */}
+          <View style={styles.section}>
+            <TouchableOpacity activeOpacity={0.8} onPress={() => router.push('/records/lab-result/lab-001' as any)}>
+              <Card style={styles.resultCard}>
+                <View style={styles.resultHeader}>
+                  <Text style={[styles.resultLabel, { color: colors.outline }]}>{t('recent_result')}</Text>
+                  <View style={styles.resultStatusBadge}>
+                    <Text style={styles.resultStatusText}>{t('result_range')}</Text>
+                  </View>
+                </View>
+                <Text style={[styles.resultTitle, { color: colors.onSurface }]}>{mockNormalLabResult.testName}</Text>
+                <Text style={[styles.resultSub, { color: colors.onSurfaceVariant }]}>Reviewed by {mockNormalLabResult.reviewedBy}</Text>
+              </Card>
             </TouchableOpacity>
           </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/imaging' as any)}>
-              <MaterialIcons name="portrait" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Imaging</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/ambulance-tracker' as any)}>
-              <MaterialIcons name="local-shipping" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Ambulance</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/family' as any)}>
-              <MaterialIcons name="people" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Family Hub</Text>
-            </TouchableOpacity>
+
+          {/* Clean Categorized Ecosystem Services */}
+          <View style={styles.section}>
+            <View style={styles.ecosystemHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.onSurface, marginBottom: 0 }]}>Ecosystem Services</Text>
+              <Text style={[styles.ecoCount, { color: colors.outline }]}>{filteredServices.length} items</Text>
+            </View>
+
+            {/* Category Filter Chips */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChipsContainer}>
+              {CATEGORIES.map((cat) => (
+                <TouchableOpacity
+                  key={cat}
+                  onPress={() => setSelectedCategory(cat)}
+                  style={[
+                    styles.categoryChip,
+                    { backgroundColor: colors.surfaceContainerLow },
+                    selectedCategory === cat && { backgroundColor: colors.primaryContainer },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.categoryChipText,
+                      { color: colors.onSurfaceVariant },
+                      selectedCategory === cat && { color: colors.white, fontWeight: '700' },
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {/* Grid display */}
+            <View style={styles.ecosystemGrid}>
+              {filteredServices.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[styles.ecoCardItem, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outlineVariant }]}
+                  onPress={() => handleEcosystemPress(item.route)}
+                >
+                  <MaterialIcons name={item.icon} size={24} color={colors.primaryContainer} />
+                  <Text style={[styles.ecoLabel, { color: colors.onSurfaceVariant }]} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/billing/insurance' as any)}>
-              <MaterialIcons name="security" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Insurance</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/appointments/reschedule' as any)}>
-              <MaterialIcons name="edit-calendar" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Reschedule</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/billing/receipt' as any)}>
-              <MaterialIcons name="receipt-long" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Receipt</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/notifications/settings' as any)}>
-              <MaterialIcons name="notifications-active" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Notif Settings</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/help' as any)}>
-              <MaterialIcons name="help-outline" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Help & Support</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/waiting-room' as any)}>
-              <MaterialIcons name="video-call" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Telehealth</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/timeline' as any)}>
-              <MaterialIcons name="timeline" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Timeline</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/sample-tracking' as any)}>
-              <MaterialIcons name="biotech" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Lab Tracking</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/home-sample-collection' as any)}>
-              <MaterialIcons name="home-work" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Home Draw</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/family/permissions' as any)}>
-              <MaterialIcons name="admin-panel-settings" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Permissions</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/recovery-check-in' as any)}>
-              <MaterialIcons name="assignment" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Daily Log</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/critical-alert' as any)}>
-              <MaterialIcons name="warning" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Critical Alert</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/command-centre' as any)}>
-              <MaterialIcons name="dashboard" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Ops Centre</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/billing/itemized-invoice' as any)}>
-              <MaterialIcons name="request-quote" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Invoice</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/medications/details' as any)}>
-              <MaterialIcons name="medication" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Med Info</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/hospital-journey' as any)}>
-              <MaterialIcons name="route" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Visit Tracker</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/health-summary' as any)}>
-              <MaterialIcons name="monitor-heart" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Health Card</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy/cart' as any)}>
-              <MaterialIcons name="shopping-cart" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Rx Cart</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/symptom-checker' as any)}>
-              <MaterialIcons name="healing" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Symptom Check</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/appointments/visit-prep' as any)}>
-              <MaterialIcons name="assignment-turned-in" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Visit Prep</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/lab-results' as any)}>
-              <MaterialIcons name="science" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Lab Reports</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy/order-tracking' as any)}>
-              <MaterialIcons name="local-shipping" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Rx Tracking</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/consultation-chat' as any)}>
-              <MaterialIcons name="chat" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Doctor Chat</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/medications/reminder' as any)}>
-              <MaterialIcons name="alarm" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Pill Alarm</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/nurse-workspace' as any)}>
-              <MaterialIcons name="local-hospital" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Nurse Station</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/doctor-workstation' as any)}>
-              <MaterialIcons name="medical-services" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>MD Station</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/(auth)/clinician-signin' as any)}>
-              <MaterialIcons name="badge" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Staff Portal</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/vaccination' as any)}>
-              <MaterialIcons name="vaccines" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Vaccines</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/records/vitals-history' as any)}>
-              <MaterialIcons name="auto-graph" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Vitals Chart</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/profile/emergency-id' as any)}>
-              <MaterialIcons name="contact-emergency" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>ICE ID Card</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.ecosystemRow, { marginTop: spacing.md }]}>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/pharmacy/locator' as any)}>
-              <MaterialIcons name="store" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Rx Stores</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/care/nutrition-plan' as any)}>
-              <MaterialIcons name="restaurant" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Nutrition</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.ecoCard} onPress={() => router.push('/profile/accessibility' as any)}>
-              <MaterialIcons name="accessibility-new" size={24} color={colors.primaryContainer} />
-              <Text style={styles.ecoLabel}>Accessibility</Text>
-            </TouchableOpacity>
+
+          <View style={{ height: 100 }} />
+        </View>
+      </ScrollView>
+
+      {/* Quick Check-In QR Modal */}
+      <Modal visible={qrModalVisible} animationType="slide" transparent>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.onSurface }]}>Self Check-In QR Code</Text>
+              <TouchableOpacity onPress={() => setQrModalVisible(false)}>
+                <MaterialIcons name="close" size={24} color={colors.onSurfaceVariant} />
+              </TouchableOpacity>
+            </View>
+            <Text style={[styles.modalSub, { color: colors.onSurfaceVariant }]}>
+              Scan this code at the clinic kiosk or reception counter upon arrival.
+            </Text>
+
+            <View style={styles.qrContainer}>
+              <MaterialIcons name="qr-code-2" size={180} color={colors.primaryContainer} />
+            </View>
+
+            <View style={styles.qrInfo}>
+              <Text style={[styles.qrPatientName, { color: colors.onSurface }]}>{activeProfile} Nansubuga</Text>
+              <Text style={[styles.qrPatientId, { color: colors.outline }]}>ID: {mockPatient.patientNumber}</Text>
+            </View>
+
+            <Button
+              title="Confirm Check-In"
+              onPress={() => {
+                setCheckedIn(true);
+                setQrModalVisible(false);
+              }}
+              style={{ marginTop: spacing.md }}
+            />
           </View>
         </View>
-
-        <View style={{ height: 100 }} />
-      </View>
-    </ScrollView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -567,13 +584,10 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     height: 60,
-    backgroundColor: colors.white,
     borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
   },
   headerContent: {
     flex: 1,
@@ -596,25 +610,20 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.primaryContainer,
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarText: {
     ...typography.labelSm,
-    color: colors.white,
   },
   headerTitle: {
     ...typography.labelLg,
-    color: colors.primaryContainer,
     fontWeight: 'bold',
   },
   patientID: {
     fontSize: 10,
-    color: colors.outline,
   },
   demoBadge: {
-    backgroundColor: colors.warning,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xxs,
     borderRadius: radii.sm,
@@ -622,7 +631,6 @@ const styles = StyleSheet.create({
   demoBadgeText: {
     ...typography.labelSm,
     fontSize: 9,
-    color: colors.white,
   },
   notificationButton: {
     width: 44,
@@ -645,7 +653,6 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     ...typography.labelSm,
-    color: colors.onSurfaceVariant,
   },
   profileTabs: {
     flexDirection: 'row',
@@ -655,17 +662,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xxs,
     borderRadius: radii.full,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  activeProfileTab: {
-    backgroundColor: colors.primaryContainer,
   },
   profileTabText: {
     ...typography.labelSm,
-    color: colors.onSurfaceVariant,
-  },
-  activeProfileTabText: {
-    color: colors.white,
   },
   heroSection: {
     paddingHorizontal: spacing.lg,
@@ -673,18 +672,16 @@ const styles = StyleSheet.create({
   },
   greeting: {
     ...typography.headlineLgMobile,
-    color: colors.onSurface,
   },
   heroSub: {
     ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
     marginTop: 2,
   },
   journeyCard: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.lg,
     padding: spacing.xl,
-    backgroundColor: colors.midnightNavy,
+    backgroundColor: '#102A43',
   },
   journeyHeader: {
     flexDirection: 'row',
@@ -702,7 +699,7 @@ const styles = StyleSheet.create({
   },
   journeyTitle: {
     ...typography.titleMd,
-    color: colors.white,
+    color: '#FFFFFF',
   },
   journeySub: {
     ...typography.bodySm,
@@ -724,7 +721,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     ...typography.titleLg,
-    color: colors.white,
+    color: '#FFFFFF',
     marginTop: 2,
   },
   progressContainer: {
@@ -750,18 +747,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   dotCompleted: {
-    borderColor: colors.success,
-    backgroundColor: colors.success,
+    borderColor: '#12B76A',
+    backgroundColor: '#12B76A',
   },
   dotCurrent: {
-    borderColor: colors.splashAccent,
-    backgroundColor: colors.splashBackground,
+    borderColor: '#175CD3',
+    backgroundColor: '#FFFFFF',
   },
   pulseDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.splashAccent,
+    backgroundColor: '#175CD3',
   },
   stepLine: {
     width: 2,
@@ -771,14 +768,14 @@ const styles = StyleSheet.create({
     top: 20,
   },
   lineCompleted: {
-    backgroundColor: colors.success,
+    backgroundColor: '#12B76A',
   },
   stepLabel: {
     ...typography.bodyMd,
-    color: colors.white,
+    color: '#FFFFFF',
   },
   labelCurrent: {
-    color: colors.splashAccent,
+    color: '#175CD3',
     fontWeight: 'bold',
   },
   labelUpcoming: {
@@ -805,12 +802,11 @@ const styles = StyleSheet.create({
   },
   statusBadgeText: {
     ...typography.labelSm,
-    color: colors.success,
+    color: '#12B76A',
     fontSize: 10,
   },
   appointmentDate: {
     ...typography.labelSm,
-    color: colors.outline,
   },
   doctorInfoRow: {
     flexDirection: 'row',
@@ -821,21 +817,17 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: colors.primaryFixed,
     justifyContent: 'center',
     alignItems: 'center',
   },
   doctorAvatarText: {
     ...typography.titleMd,
-    color: colors.primaryContainer,
   },
   doctorName: {
     ...typography.titleMd,
-    color: colors.onSurface,
   },
   doctorSpecialty: {
     ...typography.bodySm,
-    color: colors.primaryContainer,
   },
   locationRow: {
     flexDirection: 'row',
@@ -845,13 +837,11 @@ const styles = StyleSheet.create({
   },
   locationText: {
     ...typography.labelSm,
-    color: colors.onSurfaceVariant,
   },
   cardActions: {
     flexDirection: 'row',
     gap: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: colors.outlineVariant,
     paddingTop: spacing.md,
   },
   cardBtn: {
@@ -863,7 +853,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...typography.titleMd,
-    color: colors.onSurface,
     marginBottom: spacing.md,
   },
   actionsGrid: {
@@ -883,7 +872,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radii.xl,
-    backgroundColor: colors.surfaceContainerLow,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -891,14 +879,12 @@ const styles = StyleSheet.create({
     ...typography.labelSm,
     fontSize: 11,
     textAlign: 'center',
-    color: colors.onSurfaceVariant,
   },
   medicationCard: {
     padding: spacing.lg,
   },
   medTakenCard: {
-    backgroundColor: colors.surfaceContainerLow,
-    borderColor: 'transparent',
+    opacity: 0.8,
   },
   medHeader: {
     flexDirection: 'row',
@@ -908,7 +894,6 @@ const styles = StyleSheet.create({
   },
   medHeaderTitle: {
     ...typography.labelSm,
-    color: colors.onSurface,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
@@ -917,21 +902,19 @@ const styles = StyleSheet.create({
   },
   medName: {
     ...typography.titleLg,
-    color: colors.onSurface,
   },
   medInstruction: {
     ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
     marginTop: 2,
   },
   medTime: {
     ...typography.labelMd,
-    color: colors.primaryContainer,
+    color: '#175CD3',
     fontWeight: 'bold',
     marginTop: spacing.sm,
   },
   medTimeTaken: {
-    color: colors.success,
+    color: '#12B76A',
   },
   medActions: {
     flexDirection: 'row',
@@ -940,27 +923,21 @@ const styles = StyleSheet.create({
   medBtn: {
     flex: 1,
   },
-  vitalsRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  vitalMiniCard: {
-    flex: 1,
+  vitalMiniCardHorizontal: {
+    width: 140,
     padding: spacing.md,
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: spacing.xxs,
   },
   vitalLabel: {
     ...typography.labelSm,
-    color: colors.outline,
+    marginTop: spacing.xs,
   },
   vitalValue: {
-    ...typography.headlineMd,
-    color: colors.onSurface,
-    marginTop: spacing.xs,
+    ...typography.titleLg,
   },
   vitalUnit: {
     fontSize: 10,
-    color: colors.outline,
   },
   resultCard: {
     padding: spacing.lg,
@@ -973,7 +950,6 @@ const styles = StyleSheet.create({
   },
   resultLabel: {
     ...typography.labelSm,
-    color: colors.outline,
   },
   resultStatusBadge: {
     backgroundColor: 'rgba(18, 183, 106, 0.1)',
@@ -983,37 +959,96 @@ const styles = StyleSheet.create({
   },
   resultStatusText: {
     fontSize: 10,
-    color: colors.success,
+    color: '#12B76A',
     fontWeight: 'bold',
   },
   resultTitle: {
     ...typography.titleMd,
-    color: colors.onSurface,
   },
   resultSub: {
     ...typography.bodySm,
-    color: colors.onSurfaceVariant,
     marginTop: 2,
   },
-  ecosystemRow: {
+  ecosystemHeader: {
     flexDirection: 'row',
-    gap: spacing.md,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
   },
-  ecoCard: {
-    flex: 1,
-    height: 80,
-    backgroundColor: colors.white,
-    borderRadius: radii.md,
+  ecoCount: {
+    ...typography.labelSm,
+  },
+  categoryChipsContainer: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  categoryChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.full,
+  },
+  categoryChipText: {
+    ...typography.labelSm,
+  },
+  ecosystemGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  ecoCardItem: {
+    width: '31%',
+    height: 76,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: colors.outlineVariant,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
-    ...shadows.sm,
+    padding: spacing.xs,
+    gap: 4,
   },
   ecoLabel: {
     ...typography.labelSm,
-    color: colors.onSurfaceVariant,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+
+  // Modal QR styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    borderTopLeftRadius: radii.xxl,
+    borderTopRightRadius: radii.xxl,
+    padding: spacing.xl,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  modalTitle: {
+    ...typography.titleLg,
+  },
+  modalSub: {
+    ...typography.bodySm,
+    marginBottom: spacing.lg,
+  },
+  qrContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+  },
+  qrInfo: {
+    alignItems: 'center',
+    marginVertical: spacing.sm,
+  },
+  qrPatientName: {
+    ...typography.titleMd,
+  },
+  qrPatientId: {
+    ...typography.labelSm,
   },
 });

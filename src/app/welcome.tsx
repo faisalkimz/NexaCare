@@ -3,16 +3,17 @@ import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useLocalization } from '../hooks/useLocalization';
-import { colors, typography, spacing } from '../theme';
+import { useAppTheme } from '../hooks/useAppTheme';
+import { typography, spacing } from '../theme';
 import { Button } from '../components/ui/Button';
 import Svg, { Path } from 'react-native-svg';
 
 export default function WelcomeScreen() {
   const router = useRouter();
   const { t } = useLocalization();
+  const { colors } = useAppTheme();
 
   const handleSignIn = (method: 'phone' | 'email' | 'patient') => {
-    // Navigate to authentication screen passing the method as param
     router.push({
       pathname: '/(auth)/signin',
       params: { method },
@@ -35,18 +36,18 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
         {/* Branding header */}
         <View style={styles.header}>
-          <Text style={styles.brandText}>{t('appName')}</Text>
+          <Text style={[styles.brandText, { color: colors.primaryContainer }]}>{t('appName')}</Text>
         </View>
 
         {/* Content Body */}
         <View style={styles.body}>
           {/* Welcome Message */}
-          <Text style={styles.title}>{t('welcome_message')}</Text>
-          <Text style={styles.subtitle}>{t('welcome_sub')}</Text>
+          <Text style={[styles.title, { color: colors.onSurface }]}>{t('welcome_message')}</Text>
+          <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>{t('welcome_sub')}</Text>
 
           {/* Primary Actions (Sign In Buttons) */}
           <View style={styles.buttonStack}>
@@ -95,9 +96,9 @@ export default function WelcomeScreen() {
 
           {/* Divider */}
           <View style={styles.dividerContainer}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>{t('divider_or')}</Text>
-            <View style={styles.dividerLine} />
+            <View style={[styles.dividerLine, { backgroundColor: colors.outlineVariant }]} />
+            <Text style={[styles.dividerText, { color: colors.outline }]}>{t('divider_or')}</Text>
+            <View style={[styles.dividerLine, { backgroundColor: colors.outlineVariant }]} />
           </View>
 
           {/* Secondary Actions */}
@@ -118,7 +119,7 @@ export default function WelcomeScreen() {
                       fill={colors.primaryContainer}
                     />
                   </Svg>
-                  <Text style={styles.linkText}>{t('link_caregiver')}</Text>
+                  <Text style={[styles.linkText, { color: colors.primaryContainer }]}>{t('link_caregiver')}</Text>
                 </View>
               </TouchableOpacity>
 
@@ -141,7 +142,7 @@ export default function WelcomeScreen() {
 
         {/* Legal/Footer */}
         <View style={styles.footer}>
-          <Text style={styles.footerText}>{t('legal_footer')}</Text>
+          <Text style={[styles.footerText, { color: colors.outline }]}>{t('legal_footer')}</Text>
           <View style={styles.securityBadge}>
             <Svg width="14" height="14" viewBox="0 0 24 24" fill="none">
               <Path
@@ -149,7 +150,7 @@ export default function WelcomeScreen() {
                 fill={colors.secondary}
               />
             </Svg>
-            <Text style={styles.securityText}>{t('security_label')}</Text>
+            <Text style={[styles.securityText, { color: colors.secondary }]}>{t('security_label')}</Text>
           </View>
         </View>
       </ScrollView>
@@ -160,7 +161,6 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   scrollContainer: {
     flexGrow: 1,
@@ -177,7 +177,6 @@ const styles = StyleSheet.create({
   },
   brandText: {
     ...typography.headlineMd,
-    color: colors.primaryContainer,
     fontWeight: 'bold',
   },
   body: {
@@ -190,14 +189,12 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.headlineLgMobile,
-    color: colors.onSurface,
     textAlign: 'center',
     marginBottom: spacing.md,
     lineHeight: 32,
   },
   subtitle: {
     ...typography.bodyMd,
-    color: colors.onSurfaceVariant,
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: spacing.xxl,
@@ -213,12 +210,10 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors.outlineVariant,
     opacity: 0.5,
   },
   dividerText: {
     ...typography.labelSm,
-    color: colors.outline,
     paddingHorizontal: spacing.md,
   },
   secondaryContainer: {
@@ -238,7 +233,6 @@ const styles = StyleSheet.create({
   },
   linkText: {
     ...typography.labelMd,
-    color: colors.primaryContainer,
   },
   footer: {
     alignItems: 'center',
@@ -252,7 +246,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 14,
     textAlign: 'center',
-    color: colors.outline,
     paddingHorizontal: spacing.md,
   },
   securityBadge: {
@@ -263,6 +256,5 @@ const styles = StyleSheet.create({
   },
   securityText: {
     ...typography.labelSm,
-    color: colors.secondary,
   },
 });

@@ -39,6 +39,13 @@ export default function SearchDoctorsScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
 
+  const filteredDoctors = mockDoctors.filter(
+    (doc) =>
+      doc.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      doc.specialty.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      doc.location.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
@@ -62,7 +69,10 @@ export default function SearchDoctorsScreen() {
             onChangeText={setSearchQuery}
           />
         </View>
-        <Pressable style={styles.filterButton}>
+        <Pressable 
+          style={styles.filterButton}
+          onPress={() => setSearchQuery(searchQuery ? '' : 'Cardiology')}
+        >
           <MaterialIcons name="tune" size={24} color={colors.primary} />
         </Pressable>
       </View>
@@ -70,10 +80,10 @@ export default function SearchDoctorsScreen() {
       {/* Results */}
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.resultsHeader}>
-          <Text style={styles.resultsText}>Showing <Text style={{fontWeight: '700'}}>24</Text> cardiologists</Text>
+          <Text style={styles.resultsText}>Showing <Text style={{fontWeight: '700'}}>{filteredDoctors.length}</Text> cardiologists</Text>
         </View>
 
-        {mockDoctors.map(doctor => (
+        {filteredDoctors.map(doctor => (
           <View key={doctor.id} style={styles.doctorCard}>
             <View style={styles.doctorInfoRow}>
               <View style={styles.doctorImage}>
@@ -119,7 +129,11 @@ export default function SearchDoctorsScreen() {
               <Text style={styles.slotsLabel}>NEXT AVAILABLE</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotsScroll}>
                 {doctor.availableSlots.map(slot => (
-                  <Pressable key={slot} style={styles.slotButton}>
+                  <Pressable 
+                    key={slot} 
+                    style={styles.slotButton}
+                    onPress={() => router.push('/appointments/book' as any)}
+                  >
                     <Text style={styles.slotText}>{slot}</Text>
                   </Pressable>
                 ))}

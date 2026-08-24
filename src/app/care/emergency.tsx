@@ -1,17 +1,67 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Linking, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { colors, typography, spacing, radii, shadows } from '../../theme';
+import * as Haptics from 'expo-haptics';
 
 export default function EmergencyServicesHubScreen() {
   const router = useRouter();
   const [isDispatched, setIsDispatched] = useState<boolean>(false);
   const [eta, setEta] = useState<number>(8);
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  // Pulse animation for SOS button ring
+  useEffect(() => {
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.25,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    pulse.start();
+    return () => pulse.stop();
+  }, [pulseAnim]);
+
+  // ETA countdown simulation
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval>;
+    if (isDispatched && eta > 1) {
+      timer = setInterval(() => {
+        setEta((prev) => prev - 1);
+      }, 60000); // Reduce every minute
+    }
+    return () => clearInterval(timer);
+  }, [isDispatched, eta]);
 
   const handleRequestAmbulance = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     setIsDispatched(true);
+  };
+
+  const handleCallHotline = (number: string, name: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const phoneUrl = `tel:${number.replace(/\s+/g, '')}`;
+    Linking.canOpenURL(phoneUrl)
+      .then((supported) => {
+        if (supported) {
+          Linking.openURL(phoneUrl);
+        } else {
+          Alert.alert('Calling Emergency Hotline', `Dialing ${name}: ${number}`);
+        }
+      })
+      .catch(() => {
+        Alert.alert('Calling Emergency Hotline', `Dialing ${name}: ${number}`);
+      });
   };
 
   return (
@@ -22,7 +72,10 @@ export default function EmergencyServicesHubScreen() {
           <MaterialIcons name="arrow-back" size={24} color={colors.white} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Emergency Services</Text>
-        <TouchableOpacity style={styles.backBtn}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => handleCallHotline('+256800111999', 'NexaCare ER Desk')}
+        >
           <MaterialIcons name="phone-in-talk" size={22} color={colors.white} />
         </TouchableOpacity>
       </View>
@@ -39,7 +92,14 @@ export default function EmergencyServicesHubScreen() {
 
         {/* SOS Pulse Trigger Circle */}
         <View style={styles.sosContainer}>
-          <View style={styles.sosOuterRing} />
+          <Animated.View
+            style={[
+              styles.sosOuterRing,
+              {
+                transform: [{ scale: pulseAnim }],
+              },
+            ]}
+          />
           <TouchableOpacity
             style={styles.sosButton}
             onPress={handleRequestAmbulance}
@@ -72,7 +132,10 @@ export default function EmergencyServicesHubScreen() {
               <Text style={styles.paramedicText}>Lead Paramedic: Nurse Grace Achieng</Text>
             </View>
 
-            <TouchableOpacity style={styles.callDriverBtn}>
+            <TouchableOpacity
+              style={styles.callDriverBtn}
+              onPress={() => handleCallHotline('+256770000111', 'Ambulance Driver')}
+            >
               <MaterialIcons name="call" size={18} color={colors.white} />
               <Text style={styles.callDriverText}>Call Ambulance Driver</Text>
             </TouchableOpacity>
@@ -83,7 +146,10 @@ export default function EmergencyServicesHubScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Emergency Direct Hotlines</Text>
 
-          <TouchableOpacity style={styles.hotlineCard}>
+          <TouchableOpacity
+            style={styles.hotlineCard}
+            onPress={() => handleCallHotline('+256800111999', 'NexaCare ER Desk')}
+          >
             <View style={[styles.hotlineIconBg, { backgroundColor: 'rgba(217, 45, 32, 0.12)' }]}>
               <MaterialIcons name="phone" size={24} color={colors.critical} />
             </View>
@@ -94,7 +160,10 @@ export default function EmergencyServicesHubScreen() {
             <MaterialIcons name="arrow-forward" size={20} color={colors.critical} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.hotlineCard}>
+          <TouchableOpacity
+            style={styles.hotlineCard}
+            onPress={() => handleCallHotline('+256800222888', 'Poison & Trauma Hotline')}
+          >
             <View style={[styles.hotlineIconBg, { backgroundColor: 'rgba(247, 144, 9, 0.12)' }]}>
               <MaterialIcons name="medical-services" size={24} color={colors.warning} />
             </View>
@@ -180,7 +249,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(217, 45, 32, 0.15)',
+    backgroundColor: 'rgba(217, 45, 32, 0.25)',
   },
   sosButton: {
     width: 150,

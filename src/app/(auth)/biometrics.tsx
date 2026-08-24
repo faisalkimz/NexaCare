@@ -7,6 +7,7 @@ import { useAuthStore } from '../../store/authStore';
 import { colors, typography, spacing, radii } from '../../theme';
 import { Button } from '../../components/ui/Button';
 import Svg, { Path } from 'react-native-svg';
+import { MaterialIcons, Ionicons } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 export default function BiometricsScreen() {
@@ -20,7 +21,6 @@ export default function BiometricsScreen() {
   };
 
   const finalizeRegistration = async (useBiometrics: boolean) => {
-    // Collect all params and call sign up on authStore to save to state
     const patientData = {
       firstName: (params.firstName as string) || '',
       lastName: (params.lastName as string) || '',
@@ -35,7 +35,6 @@ export default function BiometricsScreen() {
 
     const success = await signUp(patientData);
     if (success) {
-      // Navigate to Account Created screen
       router.push('/(auth)/account-created');
     }
   };
@@ -55,7 +54,6 @@ export default function BiometricsScreen() {
           await finalizeRegistration(true);
         }
       } else {
-        // Fallback if hardware not enrolled
         await finalizeRegistration(false);
       }
     } catch (e) {
@@ -67,6 +65,8 @@ export default function BiometricsScreen() {
   const handleSkip = async () => {
     await finalizeRegistration(false);
   };
+
+  const isIOS = Platform.OS === 'ios';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -88,36 +88,38 @@ export default function BiometricsScreen() {
         <View style={styles.card}>
           <View style={styles.formHeader}>
             <View style={styles.iconContainer}>
-              <Svg width="40" height="40" viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
-                  fill={colors.primaryContainer}
-                />
-              </Svg>
+              <Ionicons
+                name={isIOS ? 'scan-outline' : 'finger-print'}
+                size={32}
+                color={colors.primaryContainer}
+              />
             </View>
             <Text style={styles.title}>{t('biometric_title')}</Text>
-            <Text style={styles.subtitle}>{t('biometric_sub')}</Text>
+            <Text style={styles.subtitle}>
+              {isIOS
+                ? 'Use Face ID or Touch ID for instant, secure access to your clinical records.'
+                : 'Use your fingerprint or face unlock for instant, secure access to your clinical records.'}
+            </Text>
           </View>
 
-          {/* Biometrics Graphic SVG */}
+          {/* Platform Native Biometrics Graphic */}
           <View style={styles.graphicContainer}>
-            <Svg width="100" height="100" viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"
-                fill={colors.primaryContainer}
-                opacity="0.1"
+            <View style={styles.biometricCircle}>
+              <Ionicons
+                name={isIOS ? 'scan' : 'finger-print'}
+                size={72}
+                color={colors.primaryContainer}
               />
-              <Path
-                d="M12 17c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1s-1 .45-1 1v4c0 .55.45 1 1 1zm0-8c.55 0 1-.45 1-1V7c0-.55-.45-1-1-1s-1 .45-1 1v1c0 .55.45 1 1 1z"
-                fill={colors.primaryContainer}
-              />
-            </Svg>
+            </View>
+            <Text style={styles.securityBadgeText}>
+              <MaterialIcons name="security" size={14} color={colors.success} /> 256-bit Encrypted Local Auth
+            </Text>
           </View>
 
           {/* Action buttons */}
           <View style={styles.actions}>
             <Button
-              title={t('btn_enable_biometric')}
+              title={isIOS ? 'Enable Face ID / Touch ID' : 'Enable Biometrics'}
               onPress={handleEnableBiometrics}
               variant="primary"
             />
@@ -215,6 +217,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: spacing.xl,
+    gap: spacing.md,
+  },
+  biometricCircle: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: colors.primaryFixed,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.primaryFixedDim,
+  },
+  securityBadgeText: {
+    ...typography.labelSm,
+    color: colors.onSurfaceVariant,
   },
   actions: {
     width: '100%',

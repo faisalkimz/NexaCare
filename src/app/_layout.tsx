@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useAuthStore } from '../store/authStore';
+import { useThemeStore } from '../store/themeStore';
+import { useAppTheme } from '../hooks/useAppTheme';
 import { ActivityIndicator, Text, View, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as NativeSplashScreen from 'expo-splash-screen';
-import { colors } from '../theme';
 import * as Font from 'expo-font';
 import {
   Manrope_400Regular,
@@ -19,6 +20,7 @@ NativeSplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const { isAuthenticated, hasCompletedOnboarding, initialize } = useAuthStore();
+  const { colors, isDark } = useAppTheme();
   const [storeReady, setStoreReady] = useState(false);
   const [fontsLoaded, setFontsLoaded] = useState(false);
   const startupHandled = useRef(false);
@@ -45,8 +47,9 @@ export default function RootLayout() {
     loadFonts();
   }, []);
 
-  // Initialize Auth Store
+  // Initialize Auth & Theme Store
   useEffect(() => {
+    useThemeStore.getState().initializeTheme();
     initialize().finally(() => setStoreReady(true));
   }, [initialize]);
 
@@ -78,8 +81,6 @@ export default function RootLayout() {
       currentRoute === 'messages' ||
       currentRoute === 'profile';
 
-    // On a cold launch the URL can resolve to the tab index before the stack's
-    // initial route is applied. Force one branded startup pass per app mount.
     if (!startupHandled.current) {
       startupHandled.current = true;
       if (!isStartupExperience) {
@@ -88,8 +89,6 @@ export default function RootLayout() {
       }
     }
 
-    // Splash owns its minimum display time, and onboarding only moves forward
-    // after an explicit user action. This also makes both screens easy to test.
     if (isStartupExperience) return;
 
     if (!isAuthenticated) {
@@ -107,20 +106,27 @@ export default function RootLayout() {
 
   if (!storeReady || !fontsLoaded) {
     return (
-      <View style={styles.loadingContainer}>
-        <View style={styles.loadingMark}>
-          <Text style={styles.loadingMarkText}>N</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.splashBackground }]}>
+        <View style={[styles.loadingMark, { backgroundColor: colors.primaryContainer }]}>
+          <Text style={[styles.loadingMarkText, { color: colors.onPrimary }]}>N</Text>
         </View>
-        <Text style={styles.loadingBrand}>NexaCare</Text>
+        <Text style={[styles.loadingBrand, { color: colors.onSurface }]}>NexaCare</Text>
         <ActivityIndicator size="small" color={colors.splashAccent} style={styles.loadingSpinner} />
       </View>
     );
   }
 
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack initialRouteName="splash" screenOptions={{ headerShown: false, animation: 'fade' }}>
+    <SafeAreaProvider style={{ backgroundColor: colors.background }}>
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={colors.background} />
+      <Stack
+        initialRouteName="splash"
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
         <Stack.Screen name="splash" options={{ animation: 'none' }} />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="welcome" />
@@ -134,7 +140,6 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: colors.splashBackground,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -144,17 +149,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryContainer,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   loadingMarkText: {
-    color: colors.onSurface,
     fontSize: 30,
     fontWeight: '800',
   },
   loadingBrand: {
-    color: colors.onSurface,
     fontSize: 26,
     fontWeight: '700',
     marginTop: 16,

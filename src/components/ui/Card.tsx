@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, ViewStyle, StyleProp } from 'react-native';
-import { colors, radii, spacing, shadows } from '../../theme';
+import { radii, spacing, shadows } from '../../theme';
+import { useAppTheme } from '../../hooks/useAppTheme';
 
 interface CardProps {
   children: React.ReactNode;
@@ -15,70 +16,63 @@ export function Card({
   style,
   padding = 'md',
 }: CardProps) {
-  const getContainerStyles = () => {
-    const base: ViewStyle[] = [styles.base];
+  const { colors } = useAppTheme();
 
-    // Padding
-    if (padding === 'sm') {
-      base.push(styles.paddingSm);
-    } else if (padding === 'md') {
-      base.push(styles.paddingMd);
-    } else if (padding === 'lg') {
-      base.push(styles.paddingLg);
+  const getVariantStyle = (): ViewStyle => {
+    switch (variant) {
+      case 'surface':
+        return {
+          backgroundColor: colors.surfaceContainerLowest,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          ...shadows.sm,
+        };
+      case 'glass':
+        return {
+          backgroundColor: colors.glassBackground,
+          borderWidth: 1,
+          borderColor: colors.glassBorder,
+          ...shadows.md,
+        };
+      case 'outlined':
+        return {
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+        };
+      case 'elevated':
+        return {
+          backgroundColor: colors.surfaceContainerLowest,
+          ...shadows.lg,
+        };
+      default:
+        return {};
     }
-
-    // Variants
-    if (variant === 'surface') {
-      base.push(styles.surface);
-    } else if (variant === 'glass') {
-      base.push(styles.glass);
-    } else if (variant === 'outlined') {
-      base.push(styles.outlined);
-    } else if (variant === 'elevated') {
-      base.push(styles.elevated);
-    }
-
-    return base;
   };
 
-  return <View style={[getContainerStyles(), style]}>{children}</View>;
+  const getPaddingStyle = (): ViewStyle => {
+    switch (padding) {
+      case 'sm':
+        return { padding: spacing.sm };
+      case 'md':
+        return { padding: spacing.lg };
+      case 'lg':
+        return { padding: spacing.xxl };
+      default:
+        return {};
+    }
+  };
+
+  return (
+    <View style={[styles.base, getPaddingStyle(), getVariantStyle(), style]}>
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   base: {
     borderRadius: radii.xxl,
     overflow: 'hidden',
-  },
-  // Paddings
-  paddingSm: {
-    padding: spacing.sm,
-  },
-  paddingMd: {
-    padding: spacing.lg, // 16px
-  },
-  paddingLg: {
-    padding: spacing.xxl, // 24px
-  },
-  // Variants
-  surface: {
-    backgroundColor: colors.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    ...shadows.sm,
-  },
-  glass: {
-    backgroundColor: colors.glassBackground,
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    ...shadows.md,
-  },
-  outlined: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  elevated: {
-    backgroundColor: colors.surfaceContainerLowest,
-    ...shadows.lg,
   },
 });

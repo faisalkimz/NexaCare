@@ -10,6 +10,24 @@ export default function SecondOpinionScreen() {
 
   const [specialty, setSpecialty] = useState('Neurology');
   const [description, setDescription] = useState('Seeking second review on cervical MRI scan interpretation.');
+  const [files, setFiles] = useState([
+    'MRI_Cervical_Spine_Jul2026.pdf',
+    'Blood_Panel_Comprehensive.pdf',
+  ]);
+
+  const handleUploadFile = () => {
+    Alert.alert('Select Document to Attach', 'Choose file from device storage:', [
+      {
+        text: 'Attach CT Scan DICOM',
+        onPress: () => setFiles((prev) => [...prev, 'CT_Brain_Scan_Jul2026.dcm']),
+      },
+      {
+        text: 'Attach Pathology Report PDF',
+        onPress: () => setFiles((prev) => [...prev, 'Pathology_Biopsy_Report.pdf']),
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
 
   const handleSubmit = () => {
     Alert.alert(
@@ -53,20 +71,17 @@ export default function SecondOpinionScreen() {
           />
         </View>
 
-        <Text style={styles.sectionTitle}>Attached Health Records (EHR)</Text>
+        <Text style={styles.sectionTitle}>Attached Health Records ({files.length})</Text>
         <View style={styles.card}>
-          <View style={styles.fileRow}>
-            <Ionicons name="document-text" size={22} color={colors.primaryContainer} />
-            <Text style={styles.fileName}>MRI_Cervical_Spine_Jul2026.pdf</Text>
-            <MaterialIcons name="check" size={20} color={colors.success} />
-          </View>
-          <View style={styles.fileRow}>
-            <Ionicons name="document-text" size={22} color={colors.primaryContainer} />
-            <Text style={styles.fileName}>Blood_Panel_Comprehensive.pdf</Text>
-            <MaterialIcons name="check" size={20} color={colors.success} />
-          </View>
+          {files.map((file, i) => (
+            <View key={i} style={styles.fileRow}>
+              <Ionicons name="document-text" size={22} color={colors.primaryContainer} />
+              <Text style={styles.fileName}>{file}</Text>
+              <MaterialIcons name="check" size={20} color={colors.success} />
+            </View>
+          ))}
 
-          <TouchableOpacity style={styles.uploadBtn} onPress={() => Alert.alert('Upload Document', 'Opening file picker...')}>
+          <TouchableOpacity style={styles.uploadBtn} onPress={handleUploadFile}>
             <MaterialIcons name="cloud-upload" size={20} color={colors.primaryContainer} />
             <Text style={styles.uploadText}>Attach Additional Scans / Lab Reports</Text>
           </TouchableOpacity>

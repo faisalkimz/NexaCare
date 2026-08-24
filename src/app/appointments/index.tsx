@@ -44,7 +44,7 @@ export default function AppointmentsScreen() {
           </TouchableOpacity>
           <Text style={styles.title}>Appointments</Text>
         </View>
-        <TouchableOpacity style={styles.iconButton}>
+        <TouchableOpacity style={styles.iconButton} onPress={() => router.push('/care/search' as any)}>
           <MaterialIcons name="search" size={24} color={colors.onSurfaceVariant} />
         </TouchableOpacity>
       </View>
@@ -69,7 +69,7 @@ export default function AppointmentsScreen() {
       </View>
 
       <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
-        {upcomingAppointments.map((apt) => (
+        {activeTab === 'Upcoming' && upcomingAppointments.map((apt) => (
           <View key={apt.id} style={styles.card}>
             <View style={styles.cardBody}>
               <View style={styles.cardHeader}>
@@ -77,7 +77,7 @@ export default function AppointmentsScreen() {
                   <View style={[styles.statusDot, { backgroundColor: colors.secondary }]} />
                   <Text style={styles.statusText}>{apt.status}</Text>
                 </View>
-                <TouchableOpacity>
+                <TouchableOpacity onPress={() => router.push(`/appointments/${apt.id}` as any)}>
                   <MaterialIcons name="more-horiz" size={24} color={colors.onSurfaceVariant} />
                 </TouchableOpacity>
               </View>
@@ -115,17 +115,17 @@ export default function AppointmentsScreen() {
             </View>
             
             <View style={styles.cardFooter}>
-              <TouchableOpacity style={styles.footerButtonOutline}>
+              <TouchableOpacity style={styles.footerButtonOutline} onPress={() => router.push('/appointments/reschedule' as any)}>
                 <Text style={styles.footerButtonOutlineText}>Reschedule</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.footerButtonPrimary} onPress={() => router.push('/appointments/confirmation')}>
+              <TouchableOpacity style={styles.footerButtonPrimary} onPress={() => router.push(`/appointments/${apt.id}` as any)}>
                 <Text style={styles.footerButtonPrimaryText}>View Details</Text>
               </TouchableOpacity>
             </View>
           </View>
         ))}
 
-        {pendingAppointments.map((apt) => (
+        {(activeTab === 'Upcoming' || activeTab === 'Past') && pendingAppointments.map((apt) => (
           <View key={apt.id} style={[styles.card, { opacity: 0.9 }]}>
             <View style={styles.cardBody}>
               <View style={styles.cardHeader}>
